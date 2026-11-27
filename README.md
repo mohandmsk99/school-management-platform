@@ -1,1 +1,1 @@
-# examschool
+# school-management-platform
