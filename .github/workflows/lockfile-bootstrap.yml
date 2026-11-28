@@ -24,8 +24,8 @@ jobs:
           node-version: 22.16.0
       - name: Format workspace and update lockfile
         run: |
-          pnpm format
           pnpm install --no-frozen-lockfile
+          pnpm format
       - name: Commit generated files
         run: |
           git config user.name "github-actions[bot]"
