@@ -1,5 +1,16 @@
 import { sql } from "drizzle-orm";
-import { check, foreignKey, index, pgTable, uniqueIndex, uuid, varchar, text, boolean, timestamp } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  foreignKey,
+  index,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
 import { gradeLevels } from "./grade-levels.js";
 
 export const subjects = pgTable(
@@ -12,13 +23,24 @@ export const subjects = pgTable(
     code: varchar("code").notNull(),
     description: text("description"),
     isActive: boolean("is_active").notNull().default(true),
-    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
   (table) => [
-    foreignKey({ name: "fk_subjects_grade_level", columns: [table.schoolId, table.gradeLevelId], foreignColumns: [gradeLevels.schoolId, gradeLevels.id] }).onDelete("restrict"),
+    foreignKey({
+      name: "fk_subjects_grade_level",
+      columns: [table.schoolId, table.gradeLevelId],
+      foreignColumns: [gradeLevels.schoolId, gradeLevels.id],
+    }).onDelete("restrict"),
     check("subjects_code_not_empty", sql`length(trim(${table.code})) > 0`),
-    check("subjects_description_not_empty", sql`${table.description} IS NULL OR length(trim(${table.description})) > 0`),
+    check(
+      "subjects_description_not_empty",
+      sql`${table.description} IS NULL OR length(trim(${table.description})) > 0`,
+    ),
     check("subjects_name_not_empty", sql`length(trim(${table.name})) > 0`),
     uniqueIndex("uq_subjects_school_id").on(table.schoolId, table.id),
     uniqueIndex("uq_subjects_school_code").on(table.schoolId, table.code),
