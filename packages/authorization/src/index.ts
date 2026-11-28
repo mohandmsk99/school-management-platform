@@ -5,6 +5,9 @@ export type AuthorizationContext = {
   permissions: readonly string[];
 };
 
-export function hasPermission(context: AuthorizationContext, permission: string): boolean {
+export function hasPermission(
+  context: AuthorizationContext,
+  permission: string,
+): boolean {
   return context.permissions.includes(permission);
 }
