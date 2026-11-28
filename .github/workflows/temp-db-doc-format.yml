@@ -1,5 +1,7 @@
 name: Temporary database-doc formatting repair
 on:
+  push:
+    branches: [feature/phase-54-48-database-foundation]
   workflow_dispatch:
 permissions:
   contents: write
