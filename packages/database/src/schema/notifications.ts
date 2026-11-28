@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, foreignKey, index, pgTable, timestamp, uniqueIndex, uuid, varchar, text, boolean } from "drizzle-orm/pg-core";
+import { check, foreignKey, index, pgTable, timestamp, uuid, varchar, text, boolean } from "drizzle-orm/pg-core";
 import { schoolMembers } from "./school-members.js";
 
 export const notifications = pgTable("notifications", {
