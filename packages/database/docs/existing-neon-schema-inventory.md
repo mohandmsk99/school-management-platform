@@ -123,8 +123,6 @@ The declarations represent Development as inspected, not a converged cross-branc
 
 **Known representation limitations:** Development's `fk_audit_logs_member` uses column-specific `ON DELETE SET NULL (actor_member_id)`, which the current Drizzle foreign-key builder cannot represent; the schema declaration omits that action and any migration must preserve it. Development `student_answers` also requires `selected_option_id` and has an option-only content check. The Drizzle mapping accurately reflects the inspected Development constraint, but that model is not ready for the approved multi-format question design. The session mapping likewise reflects Development's non-null `school_id`; Production allows null and the global-session design needs a reviewed target model.
 
-
-
 ## Focused reconciliation audit (2026-11-28)
 
 Read-only table descriptions were rechecked for `exams`, `exam_settings`, `student_answers`, and `user_sessions` on both Development and Production. The current Drizzle declarations were compared against the Development descriptions.
@@ -140,8 +138,6 @@ Read-only table descriptions were rechecked for `exams`, `exam_settings`, `stude
 
 The previously pending CI status is now confirmed green: workflow run **46138961198**, commit `b424cde74f88c1517e3f71e73d911e8817ebe598`. Typecheck, lint, tests, build, and formatting all passed. This does not resolve the database convergence blockers or authorize any Neon writes.
 
-
-
 ## Trigger/function and privilege review (Development; read-only)
 
 Catalog inspection confirmed the five Development functions and 13 trigger events. Production has none. Key observations:
@@ -154,7 +150,6 @@ Catalog inspection confirmed the five Development functions and 13 trigger event
 
 No changes were made to Neon. These are review notes and migration blockers, not authorization to alter roles, functions, triggers, or policies.
 
-
 ## Relationship integrity / constraint and index audit (2026-11-28)
 
 Read-only comparison of Development and Production catalog constraints and indexes across exam attempts/questions/options/answers, parent-student links, enrollments, teacher assignments, file attachments, notifications, and Telegram message/update logs:
@@ -165,6 +160,7 @@ Read-only comparison of Development and Production catalog constraints and index
 - **Indexes:** For the reviewed tables, the focused index-definition comparison showed no additional drift beyond the composite unique indexes associated with the three Development-only constraints above. These indexes underpin composite integrity and tenant scoping, not just performance.
 
 The audit is catalog-level and read-only; it does not prove data cleanliness, runtime behavior, or the effectiveness of authorization. Before any migration, validate existing rows, plan constraint ordering, test tenant-crossing negative cases, and reconcile the answer-format model. No Neon writes were performed.
+
 ## Next reconciliation work
 
 1. Complete column, default, nullability, primary/foreign/unique/check constraint and index mappings for all 27 tables on both branches.
