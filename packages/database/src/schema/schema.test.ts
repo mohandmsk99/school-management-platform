@@ -11,8 +11,8 @@ describe("database schema baseline", () => {
         .sort(),
     ).toEqual([
       "academic_years",
-      "audit_logs",
       "attendance_records",
+      "audit_logs",
       "classrooms",
       "grade_levels",
       "parent_student_links",
