@@ -11,10 +11,16 @@ describe("database schema baseline", () => {
         .sort(),
     ).toEqual([
       "academic_years",
+      "attendance_records",
+      "audit_logs",
       "classrooms",
       "grade_levels",
       "school_member_roles",
       "school_members",
+      "student_profiles",
+      "teacher_profiles",
+      "teacher_assignments",
+      "parent_student_links",
       "schools",
       "student_enrollments",
       "subjects",
@@ -35,6 +41,27 @@ describe("database schema baseline", () => {
 
     expect(reference?.columns).toHaveLength(2);
     expect(reference?.foreignColumns).toHaveLength(2);
+  });
+
+  it("keeps attendance records tied to school, year, and enrollment", () => {
+    const table = getTableConfig(schema.attendanceRecords);
+    const fk = table.foreignKeys.find((item) => item.getName() === "fk_attendance_enrollment");
+    expect(fk?.reference().columns).toHaveLength(3);
+    expect(fk?.reference().foreignColumns).toHaveLength(3);
+  });
+
+  it("keeps parent and student memberships scoped to the same school", () => {
+    const table = getTableConfig(schema.parentStudentLinks);
+    const foreignKeys = table.foreignKeys;
+    expect(foreignKeys).toHaveLength(2);
+    expect(foreignKeys.every((fk) => fk.reference().columns.length === 2)).toBe(true);
+  });
+
+  it("keeps teacher assignment classroom scoped to its school and year", () => {
+    const table = getTableConfig(schema.teacherAssignments);
+    const fk = table.foreignKeys.find((item) => item.getName() === "fk_teacher_assignments_classroom");
+    expect(fk?.reference().columns).toHaveLength(3);
+    expect(fk?.reference().foreignColumns).toHaveLength(3);
   });
 
   it("keeps student enrollments scoped to the same school and academic year as their classroom", () => {
