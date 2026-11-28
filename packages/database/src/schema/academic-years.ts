@@ -34,7 +34,10 @@ export const academicYears = pgTable(
       columns: [table.schoolId],
       foreignColumns: [schools.id],
     }).onDelete("restrict"),
-    check("academic_years_dates_valid", sql`${table.endDate} > ${table.startDate}`),
+    check(
+      "academic_years_dates_valid",
+      sql`${table.endDate} > ${table.startDate}`,
+    ),
     check(
       "academic_years_name_not_empty",
       sql`length(trim(${table.name})) > 0`,
