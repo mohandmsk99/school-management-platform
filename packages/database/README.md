@@ -22,6 +22,7 @@ This is **not yet a complete representation of the existing 27-table database**.
 The Neon Development and Production databases are existing, non-empty schemas (even though their application tables currently contain no rows). Do not run `drizzle-kit push`, `drizzle-kit migrate`, or generate an executable baseline migration from this partial mapping.
 
 Before the first migration is generated or applied:
+
 1. Map and compare all existing tables, columns, indexes, constraints, triggers, and routines.
 2. Reconcile Development/Production differences against the approved unified schema.
 3. Adopt the existing database as a reviewed baseline without recreating existing tables.

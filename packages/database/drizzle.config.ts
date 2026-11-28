@@ -3,7 +3,9 @@ import { defineConfig } from "drizzle-kit";
 
 const migrationUrl = process.env.DATABASE_URL_UNPOOLED;
 if (!migrationUrl) {
-  throw new Error("DATABASE_URL_UNPOOLED is required for schema migrations (direct, non-pooled connection).");
+  throw new Error(
+    "DATABASE_URL_UNPOOLED is required for schema migrations (direct, non-pooled connection).",
+  );
 }
 
 export default defineConfig({
