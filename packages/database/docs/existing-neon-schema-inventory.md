@@ -201,3 +201,37 @@ After the preceding documentation commit, GitHub Actions run **46140254143** on 
 ## Safety gate
 
 Do not run `drizzle-kit push`, `drizzle-kit migrate`, or execute generated SQL against either shared Neon branch in this phase. No baseline migration is safe until the full schema is mapped and reconciled. Test future migrations on a disposable branch first and obtain separate explicit execution approval before any shared Development or Production write.
+
+
+## Role attributes, memberships, grants, and RLS bypass audit (2026-11-28)
+
+Read-only catalog comparison of application-relevant roles, role memberships, schema privileges, table grants, and custom routines on Development and Production:
+
+### Role attributes
+
+- Both branches contain the Neon-managed roles `cloud_admin`, `neon_service`, `neon_superuser`, `neondb_owner`, and `token_roles`.
+- The Neon-managed elevated roles retain `BYPASSRLS` on both branches: `cloud_admin` (also superuser), `neon_service`, `neon_superuser`, and `neondb_owner`. This is provider/platform administration capability, not a suitable application end-user role.
+- `token_roles` has `BYPASSRLS=false`, cannot log in, and has no direct table grants in the inspected public schema.
+- Development alone contains `school_admin_executor`: NOLOGIN, NOINHERIT, no superuser/role-creation/database-creation/replication/BYPASSRLS privileges. Production does not contain this role.
+
+### Role membership and executor boundary
+
+- Development grants `school_admin_executor` membership to `neondb_owner` with `ADMIN OPTION`, but `INHERIT=false` and `SET=false` for that membership. The owner therefore cannot inherit or assume the executor role through this membership as currently configured, although the admin option is a separate membership-delegation capability and must be considered in the privilege review.
+- Both branches show `neon_service` and `neondb_owner` as members of `neon_superuser`; these are Neon-managed memberships.
+- Production has no executor membership because the executor role and its helper function are absent.
+
+### Table and schema grants
+
+- Development grants `school_admin_executor` SELECT only on exactly seven public tables: `school_member_roles`, `school_members`, `schools`, `student_enrollments`, `student_profiles`, `teacher_assignments`, and `teacher_profiles`. No INSERT, UPDATE, DELETE, TRUNCATE, or grantable table privileges were observed for this role.
+- Production has no corresponding non-owner public table grants in the inspected role-table-grants view.
+- Development has an `app_private` schema; Production does not. In Development, `school_admin_executor` has USAGE and CREATE on `app_private`, while `neon_service` and `neondb_owner` have USAGE but not CREATE; `token_roles` has neither. In `public`, the inspected application roles have USAGE; CREATE is limited to `neondb_owner`.
+- The `app_private.has_another_active_school_admin(uuid,uuid)` SECURITY DEFINER function exists only in Development, is owned by `school_admin_executor`, has a pinned `search_path=pg_catalog, app_private, public`, and its explicit EXECUTE ACL lists only `neondb_owner` and `school_admin_executor`. The other four Development routines are invoker-security trigger functions and their catalog ACLs include PUBLIC EXECUTE; they are trigger functions, not ordinary callable application APIs. Production has no custom routines in the inspected schemas.
+
+### Security interpretation and blockers
+
+- The absence of RLS on all 27 public tables remains a critical tenant-isolation gap. The presence of provider roles with BYPASSRLS makes a future RLS design dependent on a deliberately restricted application connection role and verified connection identity; enabling policies alone will not protect requests that connect as a bypass role or table owner.
+- No dedicated `app_runtime` role was found in either branch. Do not assume the current Neon owner/service connection is an appropriately restricted application runtime identity.
+- The Development-only executor role, schema, function, grants, and membership delegation must be reconciled with Production before any baseline or migration. Preserve least privilege; review whether ADMIN OPTION is needed and remove it only through a separately approved change.
+- The catalog review does not prove effective privileges for every possible SET ROLE path, provider-internal behavior, or runtime connection. Validate effective permissions using the actual intended application connection identity and negative tests before certification.
+
+No roles, memberships, grants, schemas, functions, or RLS settings were changed. This section records catalog observations and security blockers only; it is not authorization to apply privilege or policy changes.
