@@ -73,13 +73,14 @@ describe("database schema baseline", () => {
   it(
     "keeps student enrollments scoped to the same school and academic year as their classroom",
     () => {
-    const enrollmentTable = getTableConfig(schema.studentEnrollments);
-    const classroomForeignKey = enrollmentTable.foreignKeys.find(
-      (foreignKey) => foreignKey.getName() === "fk_enrollments_classroom",
-    );
-    const reference = classroomForeignKey?.reference();
+      const enrollmentTable = getTableConfig(schema.studentEnrollments);
+      const classroomForeignKey = enrollmentTable.foreignKeys.find(
+        (foreignKey) => foreignKey.getName() === "fk_enrollments_classroom",
+      );
+      const reference = classroomForeignKey?.reference();
 
-    expect(reference?.columns).toHaveLength(3);
-    expect(reference?.foreignColumns).toHaveLength(3);
-  });
+      expect(reference?.columns).toHaveLength(3);
+      expect(reference?.foreignColumns).toHaveLength(3);
+    },
+  );
 });
