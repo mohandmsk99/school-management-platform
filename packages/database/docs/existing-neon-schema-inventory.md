@@ -173,6 +173,21 @@ Read-only Development/Production comparison of constraints and indexes for acade
 
 These findings are catalog-level only. Validate existing data, deletion workflows, session authentication/authorization paths, and PostgreSQL feature compatibility before designing migrations. No Neon writes were performed.
 
+## Full 27-table column comparison (2026-11-28)
+
+A read-only comparison of every `public` column across all 27 tables was completed using `information_schema.columns` on both branches (Development: 253 columns; Production: 257 columns). The comparison covered column presence, data type/underlying type, nullability, defaults, character lengths, numeric precision, and numeric scale.
+
+- **Development-only:** `student_answers.exam_id uuid NOT NULL`.
+- **Production-only:** `exams.max_attempts smallint NOT NULL DEFAULT 1`, `exams.shuffle_questions boolean NOT NULL DEFAULT false`, `exams.shuffle_options boolean NOT NULL DEFAULT false`, `exams.show_result_immediately boolean NOT NULL DEFAULT true`, and `exams.allow_review boolean NOT NULL DEFAULT true`.
+- **Nullability differences:** `student_answers.selected_option_id` is NOT NULL in Development and nullable in Production; `user_sessions.school_id` is NOT NULL in Development and nullable in Production.
+- **Other compared column attributes:** no additional data-type, default, character-length, numeric-precision, or numeric-scale differences were returned.
+
+This completes the all-table column-level comparison, but not the full schema audit: constraints/index definitions, ownership/grants, role attributes, extensions, RLS bypass behavior, and remaining function/trigger security review still require completion. These findings corroborate the focused exam/answer/session notes above; they do not select a canonical schema or authorize migration.
+
+## Latest CI verification
+
+After the preceding documentation commit, GitHub Actions run **46140254143** on commit `b904dfcaee3c4fd495e439abe958ef3a1adfd74f` completed successfully. Install dependencies, typecheck, lint, tests, build, and formatting all passed. This verifies repository checks only; it does not validate Neon runtime behavior or resolve schema/security blockers.
+
 ## Next reconciliation work
 
 1. Complete column, default, nullability, primary/foreign/unique/check constraint and index mappings for all 27 tables on both branches.
