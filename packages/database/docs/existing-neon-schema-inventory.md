@@ -1,6 +1,7 @@
 # Existing Neon schema inventory — Phase 54.48
 
-**Inspection date:** 2026-11-28  
+**Inspection date:** 2026-11-28
+
 **Method:** read-only catalog queries and table descriptions. No DDL/DML, grants, role changes, or RLS changes were executed.
 
 ## Branch inventory
