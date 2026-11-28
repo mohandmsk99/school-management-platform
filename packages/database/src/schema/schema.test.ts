@@ -67,9 +67,9 @@ describe("database schema baseline", () => {
     const table = getTableConfig(schema.parentStudentLinks);
     const foreignKeys = table.foreignKeys;
     expect(foreignKeys).toHaveLength(2);
-    expect(
-      foreignKeys.every((fk) => fk.reference().columns.length === 2),
-    ).toBe(true);
+    expect(foreignKeys.every((fk) => fk.reference().columns.length === 2)).toBe(
+      true,
+    );
   });
 
   it("keeps teacher assignment classroom scoped to its school and year", () => {
@@ -95,10 +95,12 @@ describe("database schema baseline", () => {
   it("ties answer attempts to their exam and question through composite keys", () => {
     const answerTable = getTableConfig(schema.studentAnswers);
     const attemptExamForeignKey = answerTable.foreignKeys.find(
-      (foreignKey) => foreignKey.getName() === "fk_student_answers_attempt_exam",
+      (foreignKey) =>
+        foreignKey.getName() === "fk_student_answers_attempt_exam",
     );
     const questionForeignKey = answerTable.foreignKeys.find(
-      (foreignKey) => foreignKey.getName() === "fk_student_answers_exam_question",
+      (foreignKey) =>
+        foreignKey.getName() === "fk_student_answers_exam_question",
     );
 
     expect(attemptExamForeignKey?.reference().columns).toHaveLength(3);
@@ -110,7 +112,8 @@ describe("database schema baseline", () => {
   it("keeps answer option references bound to the matching question", () => {
     const answerTable = getTableConfig(schema.studentAnswers);
     const optionForeignKey = answerTable.foreignKeys.find(
-      (foreignKey) => foreignKey.getName() === "fk_student_answers_question_option",
+      (foreignKey) =>
+        foreignKey.getName() === "fk_student_answers_question_option",
     );
 
     expect(optionForeignKey?.reference().columns).toHaveLength(3);

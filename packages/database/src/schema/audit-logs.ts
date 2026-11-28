@@ -60,10 +60,7 @@ export const auditLogs = pgTable(
       table.schoolId,
       table.createdAt.desc(),
     ),
-    index("idx_audit_logs_actor").on(
-      table.actorUserId,
-      table.createdAt.desc(),
-    ),
+    index("idx_audit_logs_actor").on(table.actorUserId, table.createdAt.desc()),
     index("idx_audit_logs_entity").on(
       table.schoolId,
       table.entityType,
