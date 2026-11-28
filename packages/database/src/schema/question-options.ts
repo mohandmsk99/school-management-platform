@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, foreignKey, index, pgTable, timestamp, uniqueIndex, uuid, integer, varchar, text, boolean } from "drizzle-orm/pg-core";
+import { check, foreignKey, index, pgTable, timestamp, uniqueIndex, uuid, integer, text, boolean } from "drizzle-orm/pg-core";
 import { examQuestions } from "./exam-questions.js";
 
 export const questionOptions = pgTable("question_options", {
