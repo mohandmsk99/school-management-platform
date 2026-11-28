@@ -1,7 +1,9 @@
 name: Temporary inventory formatter
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - feature/phase-54-48-database-foundation
 
 permissions:
   contents: write
