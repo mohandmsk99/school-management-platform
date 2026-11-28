@@ -99,7 +99,7 @@ Production has no corresponding trigger events or routines. The SECURITY DEFINER
 
 ## Current Drizzle mapping
 
-The code currently maps ten reviewed tables:
+The code currently maps 16 reviewed tables:
 
 - `users`
 - `schools`
@@ -111,8 +111,16 @@ The code currently maps ten reviewed tables:
 - `classrooms`
 - `subjects`
 - `student_enrollments`
+- `attendance_records`
+- `audit_logs`
+- `student_profiles`
+- `teacher_profiles`
+- `teacher_assignments`
+- `parent_student_links`
 
-The remaining 17 tables are not yet represented in Drizzle. This is deliberate: a partial model must not be mistaken for a complete baseline or used to push changes to an existing database.
+The remaining 11 tables are not yet represented in Drizzle. This is deliberate: a partial model must not be mistaken for a complete baseline or used to push changes to an existing database.
+
+**Known representation limitation:** the Development `fk_audit_logs_member` constraint uses column-specific `ON DELETE SET NULL (actor_member_id)`. Drizzle's current foreign-key builder does not express the column-list form, so the schema declaration omits the delete action. This must be preserved in any reviewed migration/baseline SQL and verified before migration generation.
 
 ## Next reconciliation work
 
