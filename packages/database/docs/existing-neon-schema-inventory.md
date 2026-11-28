@@ -153,6 +153,18 @@ Catalog inspection confirmed the five Development functions and 13 trigger event
 - The helper's lock/last-admin logic and the trigger functions' behavior must be tested for concurrency, cascade semantics, and the executor marker's privilege boundaries. This catalog review is not a code/security certification.
 
 No changes were made to Neon. These are review notes and migration blockers, not authorization to alter roles, functions, triggers, or policies.
+
+
+## Relationship integrity / constraint and index audit (2026-11-28)
+
+Read-only comparison of Development and Production catalog constraints and indexes across exam attempts/questions/options/answers, parent-student links, enrollments, teacher assignments, file attachments, notifications, and Telegram message/update logs:
+
+- **Exam attempt, question, and option composite keys:** Development has three additional composite UNIQUE constraints that Production lacks: `exam_attempts(school_id,id,exam_id)`, `exam_questions(school_id,exam_id,id)`, and `question_options(school_id,question_id,id)`. They are structural prerequisites for the tighter answer integrity links. These are Production schema gaps; do not copy changes without a migration plan and data validation.
+- **Student answer relationships:** Development has stronger composite foreign keys linking answer -> attempt including exam_id, answer -> question within school/exam, and answer -> selected option within school/question. Production's corresponding foreign keys are less specific. Development also requires exam_id and selected_option_id and restricts content to an option; Production permits text answers and nullable option IDs. This is an intentional convergence blocker to redesign, not a recommendation to loosen integrity.
+- **Other reviewed domains:** Parent/student links, student enrollments, teacher assignments, file attachments, notifications, and Telegram message/update logs showed no constraint or index-definition drift in this focused comparison.
+- **Indexes:** For the reviewed tables, the focused index-definition comparison showed no additional drift beyond the composite unique indexes associated with the three Development-only constraints above. These indexes underpin composite integrity and tenant scoping, not just performance.
+
+The audit is catalog-level and read-only; it does not prove data cleanliness, runtime behavior, or the effectiveness of authorization. Before any migration, validate existing rows, plan constraint ordering, test tenant-crossing negative cases, and reconcile the answer-format model. No Neon writes were performed.
 ## Next reconciliation work
 
 1. Complete column, default, nullability, primary/foreign/unique/check constraint and index mappings for all 27 tables on both branches.
