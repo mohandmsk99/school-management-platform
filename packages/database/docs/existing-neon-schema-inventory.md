@@ -5,16 +5,16 @@
 
 ## Branch inventory
 
-| Metric | Development | Production |
-|---|---:|---:|
-| Public tables | 27 | 27 |
-| Columns | 253 | 257 |
-| Constraints | 391 | 390 |
-| Indexes | 114 | 111 |
-| Trigger events exposed by information_schema | 13 | 0 |
-| Routines in public/app_private | 5 | 0 |
-| Tables with RLS enabled | 0 | 0 |
-| RLS policies | 0 | 0 |
+| Metric                                   | Development | Production |
+| ---------------------------------------- | ----------:| ---------:|
+| Public tables                            | 27         | 27        |
+| Columns                                 | 253        | 257       |
+| Constraints                              | 391        | 390       |
+| Indexes                                 | 114        | 111       |
+| Trigger events exposed by information_schema | 13     | 0         |
+| Routines in public/app_private           | 5          | 0         |
+| Tables with RLS enabled                  | 0          | 0         |
+| RLS policies                             | 0          | 0         |
 
 The Development branch has additional integrity routines and trigger events. The branches are **not schema-equivalent**. Development is a review candidate, not an automatically authoritative schema to copy wholesale.
 
