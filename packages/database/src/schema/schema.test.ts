@@ -4,15 +4,20 @@ import { getTableConfig } from "drizzle-orm/pg-core";
 import { schema } from "./index.js";
 
 describe("database schema baseline", () => {
-  it("maps only reviewed existing identity tables", () => {
+  it("maps only reviewed existing Development tables", () => {
     expect(
       Object.values(schema)
         .map((table) => getTableName(table))
         .sort(),
     ).toEqual([
+      "academic_years",
+      "classrooms",
+      "grade_levels",
       "school_member_roles",
       "school_members",
       "schools",
+      "student_enrollments",
+      "subjects",
       "telegram_accounts",
       "users",
     ]);
@@ -30,5 +35,16 @@ describe("database schema baseline", () => {
 
     expect(reference?.columns).toHaveLength(2);
     expect(reference?.foreignColumns).toHaveLength(2);
+  });
+
+  it("keeps student enrollments scoped to the same school and academic year as their classroom", () => {
+    const enrollmentTable = getTableConfig(schema.studentEnrollments);
+    const classroomForeignKey = enrollmentTable.foreignKeys.find(
+      (foreignKey) => foreignKey.getName() === "fk_enrollments_classroom",
+    );
+    const reference = classroomForeignKey?.reference();
+
+    expect(reference?.columns).toHaveLength(3);
+    expect(reference?.foreignColumns).toHaveLength(3);
   });
 });
