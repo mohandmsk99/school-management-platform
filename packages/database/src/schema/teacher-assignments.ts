@@ -9,7 +9,6 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
-import { academicYears } from "./academic-years.js";
 import { classrooms } from "./classrooms.js";
 import { schoolMembers } from "./school-members.js";
 import { subjects } from "./subjects.js";
@@ -50,11 +49,6 @@ export const teacherAssignments = pgTable(
       name: "fk_teacher_assignments_subject",
       columns: [table.schoolId, table.subjectId],
       foreignColumns: [subjects.schoolId, subjects.id],
-    }).onDelete("restrict"),
-    foreignKey({
-      name: "fk_teacher_assignments_academic_year",
-      columns: [table.schoolId, table.academicYearId],
-      foreignColumns: [academicYears.schoolId, academicYears.id],
     }).onDelete("restrict"),
     check(
       "teacher_assignments_status_valid",
