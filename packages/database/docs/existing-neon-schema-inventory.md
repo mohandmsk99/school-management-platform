@@ -61,7 +61,7 @@ Development has 15 columns. Production has 20. Production-only columns:
 - `show_result_immediately boolean NOT NULL DEFAULT true`
 - `allow_review boolean NOT NULL DEFAULT true`
 
-The existing Development `exam_settings` table separately contains attempt/shuffle/result/review fields. The intended single source of truth for exam configuration must be decided before convergence; blindly adding the five Production columns to Development would duplicate configuration.
+The existing Development `exam_settings` table separately contains attempt/shuffle/result/review fields. Its `max_attempts` check permits 1–20 and `show_result_immediately` defaults to false; Production `exams.max_attempts` has a matching 1–20 check, but Production `exam_settings.max_attempts` only checks greater than zero. The intended single source of truth for exam configuration must be decided before convergence; blindly adding the five Production columns to Development would duplicate configuration.
 
 ### `student_answers`
 
@@ -69,7 +69,7 @@ The existing Development `exam_settings` table separately contains attempt/shuff
 - Development-only `exam_id uuid NOT NULL`.
 - `selected_option_id` is NOT NULL in Development and nullable in Production.
 
-The Development composite foreign keys use `exam_id` to bind an answer to both the attempt's exam and the selected exam question. This is a stronger integrity design, but the final answer model must also support non-choice questions (text, essay, matching, ordering, multi-select) from the approved assessment design. Do not simply make the option mandatory.
+Development uses composite foreign keys with `exam_id` to bind an answer to the attempt's exam, the question, and an option belonging to that question. Its content check currently requires an option and disallows text, while Production permits a null option and requires at least an option or text. This is a schema/design conflict: the approved assessment design must support non-choice types (text, essay, matching, ordering, multi-select). Neither branch should be copied blindly as the target.
 
 ### `user_sessions`
 
@@ -100,7 +100,7 @@ Production has no corresponding trigger events or routines. The SECURITY DEFINER
 
 ## Current Drizzle mapping
 
-The code currently maps 16 reviewed tables:
+The code currently maps all 27 Development tables as Drizzle declarations:
 
 - `users`
 - `schools`
@@ -119,9 +119,9 @@ The code currently maps 16 reviewed tables:
 - `teacher_assignments`
 - `parent_student_links`
 
-The remaining 11 tables are not yet represented in Drizzle. This is deliberate: a partial model must not be mistaken for a complete baseline or used to push changes to an existing database.
+The declarations represent Development as inspected, not a converged cross-branch baseline. Production drift remains documented above and must be reconciled before migration generation.
 
-**Known representation limitation:** the Development `fk_audit_logs_member` constraint uses column-specific `ON DELETE SET NULL (actor_member_id)`. Drizzle's current foreign-key builder does not express the column-list form, so the schema declaration omits the delete action. This must be preserved in any reviewed migration/baseline SQL and verified before migration generation.
+**Known representation limitations:** Development's `fk_audit_logs_member` uses column-specific `ON DELETE SET NULL (actor_member_id)`, which the current Drizzle foreign-key builder cannot represent; the schema declaration omits that action and any migration must preserve it. Development `student_answers` also requires `selected_option_id` and has an option-only content check. The Drizzle mapping accurately reflects the inspected Development constraint, but that model is not ready for the approved multi-format question design. The session mapping likewise reflects Development's non-null `school_id`; Production allows null and the global-session design needs a reviewed target model.
 
 ## Next reconciliation work
 
