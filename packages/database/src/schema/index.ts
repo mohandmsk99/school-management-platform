@@ -14,6 +14,17 @@ export { studentProfiles } from "./student-profiles.js";
 export { teacherProfiles } from "./teacher-profiles.js";
 export { teacherAssignments } from "./teacher-assignments.js";
 export { parentStudentLinks } from "./parent-student-links.js";
+export { examAttempts } from "./exam-attempts.js";
+export { examQuestions } from "./exam-questions.js";
+export { examSettings } from "./exam-settings.js";
+export { exams } from "./exams.js";
+export { fileAttachments } from "./file-attachments.js";
+export { notifications } from "./notifications.js";
+export { questionOptions } from "./question-options.js";
+export { studentAnswers } from "./student-answers.js";
+export { telegramMessageLogs } from "./telegram-message-logs.js";
+export { telegramUpdateLogs } from "./telegram-update-logs.js";
+export { userSessions } from "./user-sessions.js";
 
 import { users } from "./users.js";
 import { schools } from "./schools.js";
@@ -31,6 +42,17 @@ import { studentProfiles } from "./student-profiles.js";
 import { teacherProfiles } from "./teacher-profiles.js";
 import { teacherAssignments } from "./teacher-assignments.js";
 import { parentStudentLinks } from "./parent-student-links.js";
+import { examAttempts } from "./exam-attempts.js";
+import { examQuestions } from "./exam-questions.js";
+import { examSettings } from "./exam-settings.js";
+import { exams } from "./exams.js";
+import { fileAttachments } from "./file-attachments.js";
+import { notifications } from "./notifications.js";
+import { questionOptions } from "./question-options.js";
+import { studentAnswers } from "./student-answers.js";
+import { telegramMessageLogs } from "./telegram-message-logs.js";
+import { telegramUpdateLogs } from "./telegram-update-logs.js";
+import { userSessions } from "./user-sessions.js";
 
 export const schema = {
   users,
@@ -49,4 +71,15 @@ export const schema = {
   teacherProfiles,
   teacherAssignments,
   parentStudentLinks,
+  examAttempts,
+  examQuestions,
+  examSettings,
+  exams,
+  fileAttachments,
+  notifications,
+  questionOptions,
+  studentAnswers,
+  telegramMessageLogs,
+  telegramUpdateLogs,
+  userSessions,
 };
