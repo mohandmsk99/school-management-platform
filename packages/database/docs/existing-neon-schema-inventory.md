@@ -140,6 +140,19 @@ Read-only table descriptions were rechecked for `exams`, `exam_settings`, `stude
 
 The previously pending CI status is now confirmed green: workflow run **46138961198**, commit `b424cde74f88c1517e3f71e73d911e8817ebe598`. Typecheck, lint, tests, build, and formatting all passed. This does not resolve the database convergence blockers or authorize any Neon writes.
 
+
+
+## Trigger/function and privilege review (Development; read-only)
+
+Catalog inspection confirmed the five Development functions and 13 trigger events. Production has none. Key observations:
+
+- `app_private.has_another_active_school_admin(uuid,uuid)` is `SECURITY DEFINER`, owned by the non-login `school_admin_executor`, with explicit `search_path=pg_catalog, app_private, public`. Its body locks the school row before checking active admins. EXECUTE is explicitly limited to `school_admin_executor` and `neondb_owner` in the observed ACL; checks confirmed no execute privilege for `neon_service` or `token_roles`. `neondb_owner` has admin-option membership in the executor role, so role-membership/grant pathways require review as part of the privilege baseline.
+- `enforce_school_member_role_integrity` and `require_school_member_role` are invoker-security trigger functions. They serialize role/membership changes with row locks and prevent removing the last active admin and incompatible student/teacher roles. The role-required trigger function has no explicit `search_path` configuration and uses some unqualified relation references; review hardening to schema-qualify references and set a trusted path before any future migration.
+- `create_default_exam_settings` inserts default settings on exam creation, including `show_result_immediately=false`, reinforcing the need to reconcile Production's exam-level setting defaults before choosing a canonical model.
+- `prevent_direct_exam_settings_delete` blocks direct deletion while the parent exam exists, intended to keep settings lifecycle tied to the exam.
+- The helper's lock/last-admin logic and the trigger functions' behavior must be tested for concurrency, cascade semantics, and the executor marker's privilege boundaries. This catalog review is not a code/security certification.
+
+No changes were made to Neon. These are review notes and migration blockers, not authorization to alter roles, functions, triggers, or policies.
 ## Next reconciliation work
 
 1. Complete column, default, nullability, primary/foreign/unique/check constraint and index mappings for all 27 tables on both branches.
