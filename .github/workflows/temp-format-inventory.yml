@@ -1,0 +1,32 @@
+name: Temporary inventory formatter
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: feature/phase-54-48-database-foundation
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.8.1
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22.16.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Format inventory
+        run: pnpm exec prettier --write packages/database/docs/existing-neon-schema-inventory.md
+      - name: Commit formatting
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add packages/database/docs/existing-neon-schema-inventory.md
+          git commit -m "style(database): format schema inventory"
+          git push origin feature/phase-54-48-database-foundation
