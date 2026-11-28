@@ -4,7 +4,11 @@ import { schema } from "./index.js";
 
 describe("database schema baseline", () => {
   it("maps only reviewed existing identity tables", () => {
-    expect(Object.values(schema).map((table) => getTableName(table)).sort()).toEqual([
+    expect(
+      Object.values(schema)
+        .map((table) => getTableName(table))
+        .sort(),
+    ).toEqual([
       "school_member_roles",
       "school_members",
       "schools",
