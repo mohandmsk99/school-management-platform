@@ -202,7 +202,6 @@ After the preceding documentation commit, GitHub Actions run **46140254143** on 
 
 Do not run `drizzle-kit push`, `drizzle-kit migrate`, or execute generated SQL against either shared Neon branch in this phase. No baseline migration is safe until the full schema is mapped and reconciled. Test future migrations on a disposable branch first and obtain separate explicit execution approval before any shared Development or Production write.
 
-
 ## Role attributes, memberships, grants, and RLS bypass audit (2026-11-28)
 
 Read-only catalog comparison of application-relevant roles, role memberships, schema privileges, table grants, and custom routines on Development and Production:
