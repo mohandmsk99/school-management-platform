@@ -123,6 +123,23 @@ The declarations represent Development as inspected, not a converged cross-branc
 
 **Known representation limitations:** Development's `fk_audit_logs_member` uses column-specific `ON DELETE SET NULL (actor_member_id)`, which the current Drizzle foreign-key builder cannot represent; the schema declaration omits that action and any migration must preserve it. Development `student_answers` also requires `selected_option_id` and has an option-only content check. The Drizzle mapping accurately reflects the inspected Development constraint, but that model is not ready for the approved multi-format question design. The session mapping likewise reflects Development's non-null `school_id`; Production allows null and the global-session design needs a reviewed target model.
 
+
+
+## Focused reconciliation audit (2026-11-28)
+
+Read-only table descriptions were rechecked for `exams`, `exam_settings`, `student_answers`, and `user_sessions` on both Development and Production. The current Drizzle declarations were compared against the Development descriptions.
+
+### Findings and target-model blockers
+
+- **Exam configuration duplication:** Drizzle currently maps the Development `exams` table without Production's five extra configuration columns and separately maps `exam_settings`. Keep configuration in the dedicated settings model as the proposed target pending product review; do not duplicate these fields in `exams`. Preserve school-scoped uniqueness/FK for settings. Reconcile default behavior for `show_result_immediately` (Dev settings false, Production exam column true) explicitly.
+- **Answer formats:** Drizzle matches Development's option-only answer structure, including required `selected_option_id`, `exam_id`, composite attempt/exam/question/option integrity, and the option-only check. This is not sufficient for approved text/essay and other non-choice formats. Target design must model typed answer payloads while retaining strict school/exam/attempt/question consistency; no schema change is proposed here.
+- **Session scope and tenant integrity:** Development requires `school_id` and enforces composite `(school_id,user_id)` membership. Production permits null school scope but lacks the composite membership FK. For global sessions, the target should allow null scope and enforce school membership only for school-scoped sessions, with explicit authorization rules and a conditional/composite integrity strategy. Simply making the column nullable or copying Production's FK gap would be unsafe.
+- **Drizzle fidelity:** The four focused table mappings were compared. `exams` and `exam_settings` match Development's observed columns/defaults/checks/indexes; `student_answers` and `user_sessions` also represent Development, with their target-model limitations documented above. Production is not the mapping target and remains divergent.
+
+### CI status correction
+
+The previously pending CI status is now confirmed green: workflow run **46138961198**, commit `b424cde74f88c1517e3f71e73d911e8817ebe598`. Typecheck, lint, tests, build, and formatting all passed. This does not resolve the database convergence blockers or authorize any Neon writes.
+
 ## Next reconciliation work
 
 1. Complete column, default, nullability, primary/foreign/unique/check constraint and index mappings for all 27 tables on both branches.
