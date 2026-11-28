@@ -4,7 +4,7 @@ import { getTableConfig } from "drizzle-orm/pg-core";
 import { schema } from "./index.js";
 
 describe("database schema baseline", () => {
-  it("maps only reviewed existing Development tables", () => {
+  it("maps all 27 reviewed existing Development tables", () => {
     expect(
       Object.values(schema)
         .map((table) => getTableName(table))
@@ -14,17 +14,28 @@ describe("database schema baseline", () => {
       "attendance_records",
       "audit_logs",
       "classrooms",
+      "exam_attempts",
+      "exam_questions",
+      "exam_settings",
+      "exams",
+      "file_attachments",
       "grade_levels",
+      "notifications",
       "parent_student_links",
+      "question_options",
       "school_member_roles",
       "school_members",
       "schools",
+      "student_answers",
       "student_enrollments",
       "student_profiles",
       "subjects",
       "teacher_assignments",
       "teacher_profiles",
       "telegram_accounts",
+      "telegram_message_logs",
+      "telegram_update_logs",
+      "user_sessions",
       "users",
     ]);
   });
@@ -34,7 +45,7 @@ describe("database schema baseline", () => {
     expect(getTableName(schema.schoolMemberRoles)).toBe("school_member_roles");
   });
 
-  it("scopes a role membership foreign key by both school and member", () => {
+  it("scopes role membership foreign keys by both school and member", () => {
     const roleTable = getTableConfig(schema.schoolMemberRoles);
     const membershipForeignKey = roleTable.foreignKeys[0];
     const reference = membershipForeignKey?.reference();
@@ -70,17 +81,39 @@ describe("database schema baseline", () => {
     expect(fk?.reference().foreignColumns).toHaveLength(3);
   });
 
-  it(
-    "keeps student enrollments scoped to the same school and academic year as their classroom",
-    () => {
-      const enrollmentTable = getTableConfig(schema.studentEnrollments);
-      const classroomForeignKey = enrollmentTable.foreignKeys.find(
-        (foreignKey) => foreignKey.getName() === "fk_enrollments_classroom",
-      );
-      const reference = classroomForeignKey?.reference();
+  it("keeps student enrollments scoped to their school and academic year", () => {
+    const enrollmentTable = getTableConfig(schema.studentEnrollments);
+    const classroomForeignKey = enrollmentTable.foreignKeys.find(
+      (foreignKey) => foreignKey.getName() === "fk_enrollments_classroom",
+    );
+    const reference = classroomForeignKey?.reference();
 
-      expect(reference?.columns).toHaveLength(3);
-      expect(reference?.foreignColumns).toHaveLength(3);
-    },
-  );
+    expect(reference?.columns).toHaveLength(3);
+    expect(reference?.foreignColumns).toHaveLength(3);
+  });
+
+  it("ties answer attempts to their exam and question through composite keys", () => {
+    const answerTable = getTableConfig(schema.studentAnswers);
+    const attemptExamForeignKey = answerTable.foreignKeys.find(
+      (foreignKey) => foreignKey.getName() === "fk_student_answers_attempt_exam",
+    );
+    const questionForeignKey = answerTable.foreignKeys.find(
+      (foreignKey) => foreignKey.getName() === "fk_student_answers_exam_question",
+    );
+
+    expect(attemptExamForeignKey?.reference().columns).toHaveLength(3);
+    expect(attemptExamForeignKey?.reference().foreignColumns).toHaveLength(3);
+    expect(questionForeignKey?.reference().columns).toHaveLength(3);
+    expect(questionForeignKey?.reference().foreignColumns).toHaveLength(3);
+  });
+
+  it("keeps answer option references bound to the matching question", () => {
+    const answerTable = getTableConfig(schema.studentAnswers);
+    const optionForeignKey = answerTable.foreignKeys.find(
+      (foreignKey) => foreignKey.getName() === "fk_student_answers_question_option",
+    );
+
+    expect(optionForeignKey?.reference().columns).toHaveLength(3);
+    expect(optionForeignKey?.reference().foreignColumns).toHaveLength(3);
+  });
 });
