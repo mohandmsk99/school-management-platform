@@ -161,6 +161,18 @@ Read-only comparison of Development and Production catalog constraints and index
 
 The audit is catalog-level and read-only; it does not prove data cleanliness, runtime behavior, or the effectiveness of authorization. Before any migration, validate existing rows, plan constraint ordering, test tenant-crossing negative cases, and reconcile the answer-format model. No Neon writes were performed.
 
+## Additional relationship and constraint drift (2026-11-28)
+
+Read-only Development/Production comparison of constraints and indexes for academic years, attendance, audit logs, classrooms, exam settings, grade levels, school memberships, schools, student/teacher profiles, subjects, Telegram accounts, sessions, and users:
+
+- **Student and teacher profile deletion:** Development uses composite membership foreign keys with `ON DELETE RESTRICT`; Production uses `ON DELETE CASCADE`. Retain the restrictive behavior as the safer review baseline until profile retention and membership offboarding rules are explicitly settled. Do not let membership deletion silently erase educational identity/profile records.
+- **Exam attempt limit:** Development constrains `exam_settings.max_attempts` to 1..20; Production only requires a positive value. Confirm the product rule and enforce the same bounded range in the canonical settings model.
+- **Session membership integrity:** Development requires `school_id` and enforces `(school_id,user_id)` -> `school_members(school_id,user_id)` with cascade semantics. Production has neither this composite membership FK nor NOT NULL on `school_id`. This is a tenant-integrity divergence; the final model must intentionally support both global and school-scoped sessions, while requiring valid membership for school-scoped sessions.
+- **Audit actor membership nulling:** Development's composite actor-membership FK uses column-list `ON DELETE SET NULL (actor_member_id)`, preserving `school_id`; Production uses ordinary `ON DELETE SET NULL`, whose semantics can null both referencing columns. Preserve school attribution when an actor membership is removed, subject to PostgreSQL-version compatibility and Drizzle migration fidelity.
+- **Other reviewed constraints/indexes:** The catalog comparison found no other definition drift in this focused set. Existing unique and lookup indexes remain present; this does not establish that every index is optimally used or non-redundant.
+
+These findings are catalog-level only. Validate existing data, deletion workflows, session authentication/authorization paths, and PostgreSQL feature compatibility before designing migrations. No Neon writes were performed.
+
 ## Next reconciliation work
 
 1. Complete column, default, nullability, primary/foreign/unique/check constraint and index mappings for all 27 tables on both branches.
