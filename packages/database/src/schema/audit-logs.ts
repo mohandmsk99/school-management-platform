@@ -51,10 +51,7 @@ export const auditLogs = pgTable(
       columns: [table.schoolId, table.actorMemberId],
       foreignColumns: [schoolMembers.schoolId, schoolMembers.id],
     }),
-    check(
-      "audit_logs_action_valid",
-      sql`length(trim(${table.action})) > 0`,
-    ),
+    check("audit_logs_action_valid", sql`length(trim(${table.action})) > 0`),
     check(
       "audit_logs_entity_type_valid",
       sql`length(trim(${table.entityType})) > 0`,
