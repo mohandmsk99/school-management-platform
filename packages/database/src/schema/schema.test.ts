@@ -138,14 +138,14 @@ describe("database schema baseline", () => {
   it(
     "preserves school membership integrity without cascading session history",
     () => {
-    const table = getTableConfig(schema.userSessions);
-    const membershipForeignKey = table.foreignKeys.find(
-      (item) => item.getName() === "fk_user_sessions_school_member",
-    );
-    const reference = membershipForeignKey?.reference();
+      const table = getTableConfig(schema.userSessions);
+      const membershipForeignKey = table.foreignKeys.find(
+        (item) => item.getName() === "fk_user_sessions_school_member",
+      );
+      const reference = membershipForeignKey?.reference();
 
-    expect(reference?.columns).toHaveLength(2);
-    expect(reference?.foreignColumns).toHaveLength(2);
+      expect(reference?.columns).toHaveLength(2);
+      expect(reference?.foreignColumns).toHaveLength(2);
       expect(reference?.onDelete).toBe("restrict");
     },
   );
