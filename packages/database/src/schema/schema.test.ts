@@ -122,7 +122,9 @@ describe("database schema baseline", () => {
 
   it("models global and school session scope explicitly", () => {
     const table = getTableConfig(schema.userSessions);
-    const columns = new Map(table.columns.map((column) => [column.name, column]));
+    const columns = new Map(
+      table.columns.map((column) => [column.name, column]),
+    );
 
     expect(columns.get("school_id")?.notNull).toBe(false);
     expect(columns.get("session_scope")?.notNull).toBe(true);
@@ -133,7 +135,9 @@ describe("database schema baseline", () => {
     );
   });
 
-  it("preserves school membership integrity without cascading session history", () => {
+  it(
+    "preserves school membership integrity without cascading session history",
+    () => {
     const table = getTableConfig(schema.userSessions);
     const membershipForeignKey = table.foreignKeys.find(
       (item) => item.getName() === "fk_user_sessions_school_member",
@@ -142,8 +146,9 @@ describe("database schema baseline", () => {
 
     expect(reference?.columns).toHaveLength(2);
     expect(reference?.foreignColumns).toHaveLength(2);
-    expect(reference?.onDelete).toBe("restrict");
-  });
+      expect(reference?.onDelete).toBe("restrict");
+    },
+  );
 
   it("requires unique token hashes and consistent revocation state", () => {
     const table = getTableConfig(schema.userSessions);
