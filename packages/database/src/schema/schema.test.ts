@@ -81,9 +81,7 @@ describe("database schema baseline", () => {
     expect(fk?.reference().foreignColumns).toHaveLength(3);
   });
 
-  it(
-    "keeps student enrollments scoped to their school and academic year",
-    () => {
+  it("keeps student enrollments scoped to their school and academic year", () => {
     const enrollmentTable = getTableConfig(schema.studentEnrollments);
     const classroomForeignKey = enrollmentTable.foreignKeys.find(
       (foreignKey) => foreignKey.getName() === "fk_enrollments_classroom",
@@ -94,17 +92,14 @@ describe("database schema baseline", () => {
     expect(reference?.foreignColumns).toHaveLength(3);
   });
 
-  it(
-    "ties answer attempts to their exam and question through composite keys",
-    () => {
+  it("ties answer attempts to their exam and question through composite keys", () => {
     const answerTable = getTableConfig(schema.studentAnswers);
     const attemptExamForeignKey = answerTable.foreignKeys.find(
       (foreignKey) =>
         foreignKey.getName() === "fk_student_answers_attempt_exam",
     );
     const questionForeignKey = answerTable.foreignKeys.find(
-      (foreignKey) =>
-        foreignKey.getName() === "fk_student_answers_exam_question",
+      (foreignKey) => foreignKey.getName() === "fk_student_answers_exam_question",
     );
 
     expect(attemptExamForeignKey?.reference().columns).toHaveLength(3);
@@ -139,20 +134,17 @@ describe("database schema baseline", () => {
     );
   });
 
-  it(
-    "preserves school membership integrity without cascading session history",
-    () => {
-      const table = getTableConfig(schema.userSessions);
-      const membershipForeignKey = table.foreignKeys.find(
-        (item) => item.getName() === "fk_user_sessions_school_member",
-      );
-      const reference = membershipForeignKey?.reference();
+  it("preserves school membership integrity without cascading session history", () => {
+    const table = getTableConfig(schema.userSessions);
+    const membershipForeignKey = table.foreignKeys.find(
+      (item) => item.getName() === "fk_user_sessions_school_member",
+    );
+    const reference = membershipForeignKey?.reference();
 
-      expect(reference?.columns).toHaveLength(2);
-      expect(reference?.foreignColumns).toHaveLength(2);
-      expect(membershipForeignKey?.onDelete).toBe("restrict");
-    },
-  );
+    expect(reference?.columns).toHaveLength(2);
+    expect(reference?.foreignColumns).toHaveLength(2);
+    expect(membershipForeignKey?.onDelete).toBe("restrict");
+  });
 
   it("requires unique token hashes and consistent revocation state", () => {
     const table = getTableConfig(schema.userSessions);
