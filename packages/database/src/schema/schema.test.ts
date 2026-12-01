@@ -119,4 +119,47 @@ describe("database schema baseline", () => {
     expect(optionForeignKey?.reference().columns).toHaveLength(3);
     expect(optionForeignKey?.reference().foreignColumns).toHaveLength(3);
   });
+
+  it("models global and school session scope explicitly", () => {
+    const table = getTableConfig(schema.userSessions);
+    const columns = new Map(table.columns.map((column) => [column.name, column]));
+
+    expect(columns.get("school_id")?.notNull).toBe(false);
+    expect(columns.get("session_scope")?.notNull).toBe(true);
+    expect(columns.get("token_hash")?.notNull).toBe(true);
+    expect(columns.get("revoked_at")).toBeDefined();
+    expect(table.checks.map((item) => item.name)).toContain(
+      "user_sessions_scope_school_consistent",
+    );
+  });
+
+  it("preserves school membership integrity without cascading session history", () => {
+    const table = getTableConfig(schema.userSessions);
+    const membershipForeignKey = table.foreignKeys.find(
+      (item) => item.getName() === "fk_user_sessions_school_member",
+    );
+    const reference = membershipForeignKey?.reference();
+
+    expect(reference?.columns).toHaveLength(2);
+    expect(reference?.foreignColumns).toHaveLength(2);
+    expect(reference?.onDelete).toBe("restrict");
+  });
+
+  it("requires unique token hashes and consistent revocation state", () => {
+    const table = getTableConfig(schema.userSessions);
+
+    expect(
+      table.indexes.some(
+        (item) =>
+          item.config.name === "uq_user_sessions_token_hash" &&
+          item.config.unique,
+      ),
+    ).toBe(true);
+    expect(table.checks.map((item) => item.name)).toContain(
+      "user_sessions_revocation_consistent",
+    );
+    expect(table.checks.map((item) => item.name)).toContain(
+      "user_sessions_status_valid",
+    );
+  });
 });
