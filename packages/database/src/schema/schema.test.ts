@@ -99,7 +99,8 @@ describe("database schema baseline", () => {
         foreignKey.getName() === "fk_student_answers_attempt_exam",
     );
     const questionForeignKey = answerTable.foreignKeys.find(
-      (foreignKey) => foreignKey.getName() === "fk_student_answers_exam_question",
+      (foreignKey) =>
+        foreignKey.getName() === "fk_student_answers_exam_question",
     );
 
     expect(attemptExamForeignKey?.reference().columns).toHaveLength(3);

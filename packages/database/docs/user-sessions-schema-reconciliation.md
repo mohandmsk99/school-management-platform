@@ -16,26 +16,26 @@ This is not a migration and does not authorize DDL, DML, migration generation, m
 
 Both branches had 10 columns, 3 ordinary indexes, no user_sessions triggers, and zero rows at the time of inspection.
 
-| Property | Development | Production |
-| --- | --- | --- |
-| `id` | uuid, NOT NULL, generated UUID default | Same |
-| `user_id` | uuid, NOT NULL | Same |
-| `school_id` | uuid, NOT NULL | uuid, nullable |
-| `session_type` | varchar, NOT NULL | Same |
-| `session_data` | jsonb, NOT NULL, default `{}` | Same |
-| `status` | varchar, NOT NULL, default `active` | Same |
-| `expires_at` | timestamptz, nullable | Same |
-| `last_activity_at` | timestamptz, NOT NULL, default now() | Same |
-| `created_at` | timestamptz, NOT NULL, default now() | Same |
-| `updated_at` | timestamptz, NOT NULL, default now() | Same |
-| Composite membership FK | Present | Absent |
-| School FK | Present, ON DELETE RESTRICT | Present, ON DELETE RESTRICT |
-| User FK | Present, ON DELETE CASCADE | Same |
-| Status CHECK | active, completed, expired, cancelled | Same |
-| Session type CHECK | Non-empty trimmed value | Same |
-| Indexes | user, school, active expiry | Same |
-| Triggers | None | None |
-| Rows at inspection | 0 | 0 |
+| Property                | Development                            | Production                  |
+| ----------------------- | -------------------------------------- | --------------------------- |
+| `id`                    | uuid, NOT NULL, generated UUID default | Same                        |
+| `user_id`               | uuid, NOT NULL                         | Same                        |
+| `school_id`             | uuid, NOT NULL                         | uuid, nullable              |
+| `session_type`          | varchar, NOT NULL                      | Same                        |
+| `session_data`          | jsonb, NOT NULL, default `{}`          | Same                        |
+| `status`                | varchar, NOT NULL, default `active`    | Same                        |
+| `expires_at`            | timestamptz, nullable                  | Same                        |
+| `last_activity_at`      | timestamptz, NOT NULL, default now()   | Same                        |
+| `created_at`            | timestamptz, NOT NULL, default now()   | Same                        |
+| `updated_at`            | timestamptz, NOT NULL, default now()   | Same                        |
+| Composite membership FK | Present                                | Absent                      |
+| School FK               | Present, ON DELETE RESTRICT            | Present, ON DELETE RESTRICT |
+| User FK                 | Present, ON DELETE CASCADE             | Same                        |
+| Status CHECK            | active, completed, expired, cancelled  | Same                        |
+| Session type CHECK      | Non-empty trimmed value                | Same                        |
+| Indexes                 | user, school, active expiry            | Same                        |
+| Triggers                | None                                   | None                        |
+| Rows at inspection      | 0                                      | 0                           |
 
 The composite FK in Development is:
 
@@ -103,18 +103,18 @@ Define configurable expiry policy by session scope and authentication method, in
 
 ## 5. Proposed common target (not yet implemented)
 
-| Area | Proposed target |
-| --- | --- |
-| Scope | Explicit `session_scope` = global or school |
-| School ID | Nullable, constrained by scope |
-| User FK | Retain |
-| School FK | Retain if still useful and non-redundant after final FK review |
-| Membership FK | Composite `(school_id,user_id)`, with reviewed deletion behavior |
-| Token | Unique cryptographic `token_hash`, no plaintext |
-| Revocation | Explicit lifecycle semantics and timestamp |
-| Expiry | Configurable policy, explicitly defined |
+| Area          | Proposed target                                                           |
+| ------------- | ------------------------------------------------------------------------- |
+| Scope         | Explicit `session_scope` = global or school                               |
+| School ID     | Nullable, constrained by scope                                            |
+| User FK       | Retain                                                                    |
+| School FK     | Retain if still useful and non-redundant after final FK review            |
+| Membership FK | Composite `(school_id,user_id)`, with reviewed deletion behavior          |
+| Token         | Unique cryptographic `token_hash`, no plaintext                           |
+| Revocation    | Explicit lifecycle semantics and timestamp                                |
+| Expiry        | Configurable policy, explicitly defined                                   |
 | Authorization | Runtime re-check of session, user, school, membership, roles, permissions |
-| Audit | Preserve lifecycle and revocation evidence |
+| Audit         | Preserve lifecycle and revocation evidence                                |
 
 ## 6. Required decisions before implementation
 
