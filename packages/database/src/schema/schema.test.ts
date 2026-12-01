@@ -81,7 +81,9 @@ describe("database schema baseline", () => {
     expect(fk?.reference().foreignColumns).toHaveLength(3);
   });
 
-  it("keeps student enrollments scoped to their school and academic year", () => {
+  it(
+    "keeps student enrollments scoped to their school and academic year",
+    () => {
     const enrollmentTable = getTableConfig(schema.studentEnrollments);
     const classroomForeignKey = enrollmentTable.foreignKeys.find(
       (foreignKey) => foreignKey.getName() === "fk_enrollments_classroom",
@@ -92,7 +94,9 @@ describe("database schema baseline", () => {
     expect(reference?.foreignColumns).toHaveLength(3);
   });
 
-  it("ties answer attempts to their exam and question through composite keys", () => {
+  it(
+    "ties answer attempts to their exam and question through composite keys",
+    () => {
     const answerTable = getTableConfig(schema.studentAnswers);
     const attemptExamForeignKey = answerTable.foreignKeys.find(
       (foreignKey) =>
