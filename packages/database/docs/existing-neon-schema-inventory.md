@@ -69,7 +69,7 @@ The existing Development `exam_settings` table separately contains attempt/shuff
 - Development-only `exam_id uuid NOT NULL`.
 - `selected_option_id` is NOT NULL in Development and nullable in Production.
 
-Development uses composite foreign keys with `exam_id` to bind an answer to the attempt's exam, the question, and an option belonging to that question. Its content check currently requires an option and disallows text, while Production permits a null option and requires at least an option or text. This is a schema/design conflict: the approved assessment design must support non-choice types (text, essay, matching, ordering, multi-select). Neither branch should be copied blindly as the target.
+Development uses composite foreign keys with `exam_id` to bind an answer to the attempt's exam, the question, and an option belonging to that question. Its content check currently requires an option and disallows text, while Production permits a null option and requires at least an option or text. This is a schema/design conflict that must be assessed against the approved assessment scope: single-correct multiple-choice questions and true/false questions only. No essay, free-text, matching, ordering, or multiple-correct-choice question types are approved. The target must represent both approved types while retaining strict school/exam/attempt/question/option consistency; neither branch should be copied blindly.
 
 ### `user_sessions`
 
@@ -119,9 +119,9 @@ The code currently maps all 27 Development tables as Drizzle declarations:
 - `teacher_assignments`
 - `parent_student_links`
 
-The declarations represent Development as inspected, not a converged cross-branch baseline. Production drift remains documented above and must be reconciled before migration generation.
+The Drizzle schema package contains declarations for all 27 Development public tables as inspected. The declarations represent Development as inspected, not a converged cross-branch baseline. Production drift remains documented above and must be reconciled before migration generation.
 
-**Known representation limitations:** Development's `fk_audit_logs_member` uses column-specific `ON DELETE SET NULL (actor_member_id)`, which the current Drizzle foreign-key builder cannot represent; the schema declaration omits that action and any migration must preserve it. Development `student_answers` also requires `selected_option_id` and has an option-only content check. The Drizzle mapping accurately reflects the inspected Development constraint, but that model is not ready for the approved multi-format question design. The session mapping likewise reflects Development's non-null `school_id`; Production allows null and the global-session design needs a reviewed target model.
+**Known representation limitations:** Development's `fk_audit_logs_member` uses column-specific `ON DELETE SET NULL (actor_member_id)`, which the current Drizzle foreign-key builder cannot represent; the schema declaration omits that action and any migration must preserve it. Development `student_answers` requires `selected_option_id` and has an option-only content check. That shape may support the approved single-correct MCQ and true/false scope only if true/false is represented through exactly two controlled options and the correctness rules are enforced; this must be verified in the target model and tests. Do not add essay, free-text, matching, ordering, or multiple-correct-choice formats without a new product approval. The session mapping likewise reflects Development's non-null `school_id`; Production allows null and the global-session design needs a reviewed target model.
 
 ## Focused reconciliation audit (2026-11-28)
 
@@ -130,7 +130,7 @@ Read-only table descriptions were rechecked for `exams`, `exam_settings`, `stude
 ### Findings and target-model blockers
 
 - **Exam configuration duplication:** Drizzle currently maps the Development `exams` table without Production's five extra configuration columns and separately maps `exam_settings`. Keep configuration in the dedicated settings model as the proposed target pending product review; do not duplicate these fields in `exams`. Preserve school-scoped uniqueness/FK for settings. Reconcile default behavior for `show_result_immediately` (Dev settings false, Production exam column true) explicitly.
-- **Answer formats:** Drizzle matches Development's option-only answer structure, including required `selected_option_id`, `exam_id`, composite attempt/exam/question/option integrity, and the option-only check. This is not sufficient for approved text/essay and other non-choice formats. Target design must model typed answer payloads while retaining strict school/exam/attempt/question consistency; no schema change is proposed here.
+- **Approved answer formats:** The approved scope is limited to (1) single-correct multiple choice, with exactly one correct option, and (2) true/false. Essay, free text, matching, ordering, and multiple-correct-choice formats are not approved. Drizzle matches Development's option-only answer structure, including required `selected_option_id`, `exam_id`, composite attempt/exam/question/option integrity, and the option-only check. Confirm that true/false is represented as exactly two controlled options and that exactly one is correct; preserve the composite integrity constraints. No schema change is proposed here.
 - **Session scope and tenant integrity:** Development requires `school_id` and enforces composite `(school_id,user_id)` membership. Production permits null school scope but lacks the composite membership FK. For global sessions, the target should allow null scope and enforce school membership only for school-scoped sessions, with explicit authorization rules and a conditional/composite integrity strategy. Simply making the column nullable or copying Production's FK gap would be unsafe.
 - **Drizzle fidelity:** The four focused table mappings were compared. `exams` and `exam_settings` match Development's observed columns/defaults/checks/indexes; `student_answers` and `user_sessions` also represent Development, with their target-model limitations documented above. Production is not the mapping target and remains divergent.
 
@@ -181,6 +181,15 @@ A read-only comparison of every `public` column across all 27 tables was complet
 - **Production-only:** `exams.max_attempts smallint NOT NULL DEFAULT 1`, `exams.shuffle_questions boolean NOT NULL DEFAULT false`, `exams.shuffle_options boolean NOT NULL DEFAULT false`, `exams.show_result_immediately boolean NOT NULL DEFAULT true`, and `exams.allow_review boolean NOT NULL DEFAULT true`.
 - **Nullability differences:** `student_answers.selected_option_id` is NOT NULL in Development and nullable in Production; `user_sessions.school_id` is NOT NULL in Development and nullable in Production.
 - **Other compared column attributes:** no additional data-type, default, character-length, numeric-precision, or numeric-scale differences were returned.
+
+## Approved assessment scope
+
+The only approved question types are:
+
+- **Single-correct multiple choice:** exactly one correct answer option per question.
+- **True/false:** two controlled answer options, with exactly one correct answer.
+
+Essay, free-text, matching, ordering, and multiple-correct-choice questions are not approved and must not be described or implemented as supported features without a separate product approval. Mathematical, physics, and chemistry symbols and formulas must be supported in question content for elementary, middle, and secondary levels. Interactive diagrams are not part of the approved scope.
 
 This completes the all-table column-level comparison, but not the full schema audit: constraints/index definitions, ownership/grants, role attributes, extensions, RLS bypass behavior, and remaining function/trigger security review still require completion. These findings corroborate the focused exam/answer/session notes above; they do not select a canonical schema or authorize migration.
 
