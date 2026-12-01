@@ -12,10 +12,7 @@ This package uses Drizzle ORM with PostgreSQL.js.
 
 ## Current schema mapping status
 
-The first mapping intentionally covers only ten reviewed, existing Development tables:
-`users`, `schools`, `school_members`, `school_member_roles`, `telegram_accounts`, `academic_years`, `grade_levels`, `classrooms`, `subjects`, and `student_enrollments`.
-
-This is **not yet a complete representation of the existing 27-table database**. In particular, `user_sessions` and the academic/exam tables are not included because their current physical shape and the approved target design still need reconciliation.
+The current Drizzle schema declarations cover all **27 existing public tables on the Development branch**, as inspected for this phase. This is a count of mapped table declarations on that branch; it does **not** mean the Development and Production schemas are equivalent, that the mappings define the final unified target, or that the database is migration-ready. The documented branch drift and target-model blockers still require reconciliation before any migration work.
 
 ## Migration safety gate
 
