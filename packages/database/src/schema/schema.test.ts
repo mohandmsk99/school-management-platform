@@ -146,7 +146,7 @@ describe("database schema baseline", () => {
 
       expect(reference?.columns).toHaveLength(2);
       expect(reference?.foreignColumns).toHaveLength(2);
-      expect(reference?.onDelete).toBe("restrict");
+      expect(membershipForeignKey?.onDelete).toBe("restrict");
     },
   );
 
