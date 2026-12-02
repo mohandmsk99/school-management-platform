@@ -308,7 +308,6 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
     });
   });
 
-
   it("snapshots the timed duration and deadline for each attempt", async () => {
     const rows = await callStart(db(), ids.enrollment);
     const attemptId = rows[0]?.attempt_id;
@@ -318,7 +317,9 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
       [attemptId],
     );
     expect(attempts[0]?.duration_minutes_snapshot).toBe(30);
-    expect(new Date(attempts[0]!.expires_at).getTime() - new Date(attempts[0]!.started_at).getTime()).toBe(30 * 60 * 1000);
+    const startedAt = new Date(attempts[0]!.started_at).getTime();
+    const expiresAt = new Date(attempts[0]!.expires_at).getTime();
+    expect(expiresAt - startedAt).toBe(30 * 60 * 1000);
   });
 
   it("keeps untimed attempts without an artificial expiry", async () => {
@@ -334,7 +335,10 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
        FROM ${schemaName}.exam_attempts WHERE id = $1`,
       [attemptId],
     );
-    expect(attempts[0]).toMatchObject({ duration_minutes_snapshot: null, expires_at: null });
+    expect(attempts[0]).toMatchObject({
+      duration_minutes_snapshot: null,
+      expires_at: null,
+    });
   });
 
   it("rejects early expiry and expires a timed attempt at its deadline", async () => {
@@ -346,9 +350,12 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
     const rows = await callStart(db(), ids.enrollment);
     const attemptId = rows[0]?.attempt_id;
     await expect(
-      db().unsafe(`UPDATE ${schemaName}.exam_attempts SET status = 'expired' WHERE id = $1`, [attemptId]),
+      db().unsafe(
+        `UPDATE ${schemaName}.exam_attempts SET status = 'expired' WHERE id = $1`,
+        [attemptId],
+      ),
     ).rejects.toThrow(/attempt cannot expire before its deadline/);
-    await db().unsafe('SELECT pg_sleep(1.1)');
+    await db().unsafe("SELECT pg_sleep(1.1)");
     await db().unsafe(
       `UPDATE ${schemaName}.exam_attempts SET status = 'expired' WHERE id = $1`,
       [attemptId],
@@ -357,7 +364,7 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
       `SELECT status, submitted_at FROM ${schemaName}.exam_attempts WHERE id = $1`,
       [attemptId],
     );
-    expect(attempts[0]?.status).toBe('expired');
+    expect(attempts[0]?.status).toBe("expired");
     expect(attempts[0]?.submitted_at).toBeTruthy();
   });
   it("rejects attempts when the school is suspended", async () => {
