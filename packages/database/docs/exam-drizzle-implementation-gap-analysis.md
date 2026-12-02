@@ -17,20 +17,20 @@ The current Drizzle declarations are Development-oriented mappings and must not 
 
 ## 2. Confirmed gaps against the proposed target contract
 
-| Area | Current source declaration | Required target work |
-|---|---|---|
-| Exam duration | `duration_minutes NOT NULL`, 1–600 | Add explicit `duration_mode`; allow NULL duration only for `none`; enforce the paired state with CHECK |
-| Attempt limits | `max_attempts NOT NULL`, 1–20 | Add `finite/unlimited` mode; finite requires positive max; unlimited requires NULL |
-| Scoring | No scoring policy column | Add explicit highest/latest/average policy; lock it after first attempt through a transactionally safe path |
-| Attempt states | in_progress/submitted/graded/cancelled | Add expired and disconnected-submitted semantics; define legal state transitions and timestamp/score consistency |
-| Enrollment | Attempt references school member only | Add stable enrollment reference matching school/student/class/year; transactionally check mutable active status |
-| Question history | Questions/options are mutable rows; no version table | Add immutable published question version model and bind attempt-question presentation to exact version |
-| Publication | No DB/service publication invariant visible in these declarations | Validate option cardinality and exactly-one-correct rule atomically under serialization |
-| Scheduling | Availability timestamps exist; no classroom timetable reservation model | Add optional fixed schedule interval and concurrency-safe no-overlap enforcement per classroom |
-| Settings | Settings table has one row per exam but no attempt mode/scoring policy | Extend canonical settings and remove duplicate Production settings only after consumer/dependency review |
-| Answers | Development-style composite answer FKs; answer_text remains nullable with a check | Preserve composite integrity; remove answer_text from target only after consumer scan and schema review |
-| Defaults | Current schema has a settings trigger in live Development, but trigger creation is not represented in these Drizzle table declarations | Choose exactly one default-creation owner (trigger or service); test exactly-once behavior |
-| CI | Quality workflow runs install/typecheck/lint/Vitest/build/format only | Add disposable PostgreSQL service and real DB tests only after a candidate schema/migration exists |
+| Area             | Current source declaration                                                                                                             | Required target work                                                                                             |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Exam duration    | `duration_minutes NOT NULL`, 1–600                                                                                                     | Add explicit `duration_mode`; allow NULL duration only for `none`; enforce the paired state with CHECK           |
+| Attempt limits   | `max_attempts NOT NULL`, 1–20                                                                                                          | Add `finite/unlimited` mode; finite requires positive max; unlimited requires NULL                               |
+| Scoring          | No scoring policy column                                                                                                               | Add explicit highest/latest/average policy; lock it after first attempt through a transactionally safe path      |
+| Attempt states   | in_progress/submitted/graded/cancelled                                                                                                 | Add expired and disconnected-submitted semantics; define legal state transitions and timestamp/score consistency |
+| Enrollment       | Attempt references school member only                                                                                                  | Add stable enrollment reference matching school/student/class/year; transactionally check mutable active status  |
+| Question history | Questions/options are mutable rows; no version table                                                                                   | Add immutable published question version model and bind attempt-question presentation to exact version           |
+| Publication      | No DB/service publication invariant visible in these declarations                                                                      | Validate option cardinality and exactly-one-correct rule atomically under serialization                          |
+| Scheduling       | Availability timestamps exist; no classroom timetable reservation model                                                                | Add optional fixed schedule interval and concurrency-safe no-overlap enforcement per classroom                   |
+| Settings         | Settings table has one row per exam but no attempt mode/scoring policy                                                                 | Extend canonical settings and remove duplicate Production settings only after consumer/dependency review         |
+| Answers          | Development-style composite answer FKs; answer_text remains nullable with a check                                                      | Preserve composite integrity; remove answer_text from target only after consumer scan and schema review          |
+| Defaults         | Current schema has a settings trigger in live Development, but trigger creation is not represented in these Drizzle table declarations | Choose exactly one default-creation owner (trigger or service); test exactly-once behavior                       |
+| CI               | Quality workflow runs install/typecheck/lint/Vitest/build/format only                                                                  | Add disposable PostgreSQL service and real DB tests only after a candidate schema/migration exists               |
 
 ## 3. Additional source-level observations
 
@@ -46,6 +46,7 @@ The current Drizzle declarations are Development-oriented mappings and must not 
 ### Gate A — schema contract
 
 Before editing Drizzle declarations:
+
 - Define exact table/column names and status enums/checks.
 - Define question version lifecycle and the attempt-to-version relationship.
 - Define enrollment composite identity and the active eligibility transaction.
@@ -75,6 +76,7 @@ Before editing Drizzle declarations:
 ### Gate D — shared database safety
 
 Only after all previous gates pass:
+
 - Prepare separate Development and Production convergence plans.
 - Inspect grants, RLS, triggers, functions, dependent views, and all consumers.
 - Record data preservation and rollback limitations.

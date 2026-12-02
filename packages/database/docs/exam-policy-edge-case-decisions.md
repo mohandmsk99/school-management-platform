@@ -17,14 +17,14 @@ Rationale: latest is a predictable default for a classroom quiz and avoids silen
 
 Use explicit attempt states; do not infer lifecycle from nullable timestamps.
 
-| Attempt state | Meaning | Included in final score? |
-|---|---|---|
-| `in_progress` | Student may still answer | No |
-| `submitted` | Student submitted; grading may still be pending | Not until grading is complete |
-| `graded` | Submission is finalized and has a valid score | Yes |
-| `cancelled` | Attempt was cancelled by an authorized actor/system rule | No |
-| `expired` | Time limit ended and server finalized the accepted answers | Yes, after grading |
-| `disconnected_submitted` | Connection was lost; server finalized already accepted answers | Yes, after grading |
+| Attempt state            | Meaning                                                        | Included in final score?      |
+| ------------------------ | -------------------------------------------------------------- | ----------------------------- |
+| `in_progress`            | Student may still answer                                       | No                            |
+| `submitted`              | Student submitted; grading may still be pending                | Not until grading is complete |
+| `graded`                 | Submission is finalized and has a valid score                  | Yes                           |
+| `cancelled`              | Attempt was cancelled by an authorized actor/system rule       | No                            |
+| `expired`                | Time limit ended and server finalized the accepted answers     | Yes, after grading            |
+| `disconnected_submitted` | Connection was lost; server finalized already accepted answers | Yes, after grading            |
 
 Rules:
 
@@ -108,6 +108,7 @@ Add these cases to the executable acceptance suite:
 These decisions define a candidate first-release contract. They do not claim that the current repository implements exam workflows.
 
 Before implementation:
+
 1. Translate the contract into reviewed Drizzle schema changes and PostgreSQL DDL.
 2. Build the disposable PostgreSQL integration environment.
 3. Implement transaction and concurrency tests against that environment.

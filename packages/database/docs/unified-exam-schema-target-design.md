@@ -12,18 +12,18 @@ It is a design proposal only. It does not modify Drizzle declarations, generate 
 
 ## 2. Canonical decisions recommended
 
-| Area | Proposed canonical rule | Reason |
-|---|---|---|
-| Answer format | Option-only; selected option is mandatory; no free-text answer | Product supports single-correct MCQ and true/false only |
-| Tenant/exam integrity | Preserve Development-style composite FKs across school, exam, attempt, question, and selected option | Prevents cross-school, cross-exam, and wrong-question option references |
-| Question types | Exactly `multiple_choice` and `true_false` | Matches approved product scope |
-| Settings source | `exam_settings` is the only canonical settings row per exam | Avoids contradictory settings stored on both parent and child |
-| Attempt limit | Explicit finite/unlimited mode; finite mode requires a positive limit, unlimited mode has no numeric cap field value | Avoids abusing a large integer to mean unlimited |
-| Scoring | Explicit `highest`, `latest`, or `average` policy | Matches approved scoring choices |
-| Published content | Published question/option content is immutable once an attempt can reference it; use version snapshots if editing published material is required | Preserves historical answer meaning |
-| Enrollment | Every attempt must be linked to a valid enrollment in the exam's classroom and academic year, and active eligibility must be checked transactionally | A school membership FK alone does not prove class enrollment |
-| Scheduling | Fixed-time exam interval must be conflict-checked per classroom, including concurrent writes | Prevents two fixed-time exams in the same classroom at the same time |
-| Duration | Explicitly support per-student duration and no-duration mode | Current non-null `duration_minutes` does not represent the approved no-duration option |
+| Area                  | Proposed canonical rule                                                                                                                              | Reason                                                                                 |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Answer format         | Option-only; selected option is mandatory; no free-text answer                                                                                       | Product supports single-correct MCQ and true/false only                                |
+| Tenant/exam integrity | Preserve Development-style composite FKs across school, exam, attempt, question, and selected option                                                 | Prevents cross-school, cross-exam, and wrong-question option references                |
+| Question types        | Exactly `multiple_choice` and `true_false`                                                                                                           | Matches approved product scope                                                         |
+| Settings source       | `exam_settings` is the only canonical settings row per exam                                                                                          | Avoids contradictory settings stored on both parent and child                          |
+| Attempt limit         | Explicit finite/unlimited mode; finite mode requires a positive limit, unlimited mode has no numeric cap field value                                 | Avoids abusing a large integer to mean unlimited                                       |
+| Scoring               | Explicit `highest`, `latest`, or `average` policy                                                                                                    | Matches approved scoring choices                                                       |
+| Published content     | Published question/option content is immutable once an attempt can reference it; use version snapshots if editing published material is required     | Preserves historical answer meaning                                                    |
+| Enrollment            | Every attempt must be linked to a valid enrollment in the exam's classroom and academic year, and active eligibility must be checked transactionally | A school membership FK alone does not prove class enrollment                           |
+| Scheduling            | Fixed-time exam interval must be conflict-checked per classroom, including concurrent writes                                                         | Prevents two fixed-time exams in the same classroom at the same time                   |
+| Duration              | Explicitly support per-student duration and no-duration mode                                                                                         | Current non-null `duration_minutes` does not represent the approved no-duration option |
 
 ## 3. Answer and option integrity
 
@@ -73,12 +73,14 @@ Recommended settings fields/semantics:
 - `allow_review`: boolean.
 
 Use a CHECK constraint to require:
+
 - finite mode AND max_attempts >= 1; OR
 - unlimited mode AND max_attempts IS NULL.
 
 Do not silently map an existing value such as 20 to unlimited. A finite value remains finite unless a deliberate approved setting says otherwise.
 
 Recommended deterministic defaults for new exams:
+
 - finite attempt mode, max_attempts = 1;
 - scoring_policy = `latest` (must be confirmed as the intended default before implementation);
 - shuffle_questions = false;

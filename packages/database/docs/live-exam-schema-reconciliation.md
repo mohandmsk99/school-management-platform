@@ -15,6 +15,7 @@ Exact row counts on both branches are zero for all six tables. This means the cu
 ## 2. Development branch
 
 ### Student answers
+
 - `exam_id` is NOT NULL.
 - `selected_option_id` is NOT NULL.
 - `answer_text` must be NULL.
@@ -27,17 +28,20 @@ Exact row counts on both branches are zero for all six tables. This means the cu
 This is materially stronger than Production for exam/question/option consistency.
 
 ### Attempts
+
 - Attempt identity is school-scoped and exam-scoped.
 - A composite unique key on `(school_id, id, exam_id)` supports the answer FK.
 - Student FK is to `school_members(school_id,id)`, not directly to a student enrollment record. Runtime authorization must therefore verify active student role and valid enrollment in the exam's classroom/year.
 
 ### Question and option model
+
 - Question type CHECK permits only `multiple_choice` and `true_false`.
 - Options are tied to a question and school.
 - Option ordering is unique per question.
 - No live constraint shown by table inspection enforces the number of options or exactly one correct option. The current `is_correct` boolean alone does not prove correctness cardinality.
 
 ### Settings and triggers
+
 - `exam_settings` has a unique row per school/exam and max_attempts 1–20.
 - `exams` has no duplicate attempt/shuffle/result/review columns.
 - A trigger creates default settings on exam insertion. Its defaults are max_attempts=1, no shuffling, show_result_immediately=false, show_correct_answers=false, allow_review=true.
@@ -46,6 +50,7 @@ This is materially stronger than Production for exam/question/option consistency
 ## 3. Production branch
 
 ### Student answers
+
 - No `exam_id` column.
 - `selected_option_id` is nullable.
 - `answer_text` is nullable, and the CHECK allows either selected option or text.
@@ -53,16 +58,19 @@ This is materially stronger than Production for exam/question/option consistency
 - The Production schema consequently permits weaker relationships than Development and permits a text answer path outside the approved option-only product model.
 
 ### Attempts
+
 - No unique composite key `(school_id,id,exam_id)` was found.
 - This prevents the stronger three-column answer→attempt→exam FK currently used in Development.
 
 ### Question and option model
+
 - Question type CHECK still permits only the two approved types.
 - Production lacks the Development composite unique key `(school_id,exam_id,id)` on exam_questions.
 - Production lacks the Development composite unique key `(school_id,question_id,id)` on question_options.
 - Neither branch has a cross-row constraint enforcing option count or exactly one correct option.
 
 ### Settings and triggers
+
 - Production `exams` duplicates five settings columns: max_attempts, shuffle_questions, shuffle_options, show_result_immediately, allow_review.
 - `exam_settings` also exists. Its max_attempts CHECK is only >0 (no upper bound), while the duplicated `exams.max_attempts` is constrained 1–20.
 - The settings table default for `show_result_immediately` is false, while Production's duplicated `exams.show_result_immediately` default is true.
@@ -98,7 +106,6 @@ This is materially stronger than Production for exam/question/option consistency
 5. Prepare a non-destructive migration proposal and rollback plan only after the target model is signed off.
 
 **Disposition:** Live verification confirms the Development schema is the stronger starting point, but the branches are not converged and Production is materially weaker for answer integrity. Keep both shared branches unchanged.
-
 
 ## 7. Additional application/schema cross-check
 

@@ -68,6 +68,7 @@ The approved scoring policies are highest score, latest attempt, and average sco
 ## 4. Required acceptance tests
 
 ### Question and option integrity
+
 - Reject question types other than `multiple_choice` and `true_false`.
 - Reject publishing a multiple-choice question with zero or one option.
 - Reject publishing a multiple-choice question with zero or more than one correct option.
@@ -78,6 +79,7 @@ The approved scoring policies are highest score, latest attempt, and average sco
 - Verify concurrent publication/option edits cannot leave a published question with an invalid correct-option count.
 
 ### Exam settings and scoring
+
 - Verify one canonical settings row per exam and deterministic defaults.
 - Verify no contradictory independently writable settings remain after reconciliation.
 - Verify finite attempt limits, including the lower and upper boundaries.
@@ -87,6 +89,7 @@ The approved scoring policies are highest score, latest attempt, and average sco
 - Verify the same exam's effective settings are consistently applied by web, API, and Telegram entry points where relevant.
 
 ### Tenant integrity
+
 - Attempt cross-school references for every answer relationship and expect database rejection.
 - Attempt to pair an answer with an attempt from one exam and a question from another exam in the same school and expect rejection.
 - Attempt to select an option from another question in the same exam and expect rejection.

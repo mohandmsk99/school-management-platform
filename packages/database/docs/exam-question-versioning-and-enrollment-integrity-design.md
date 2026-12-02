@@ -79,6 +79,7 @@ Do not cascade-delete enrollments referenced by attempts. Use RESTRICT/NO ACTION
 Recommended tables:
 
 **`exam_questions` — logical question placement**
+
 - `id`, `school_id`, `exam_id`, `question_order`, lifecycle metadata.
 - Represents the question slot in an exam, not mutable student-facing content.
 - Composite unique key `(school_id, exam_id, id)`.
@@ -86,6 +87,7 @@ Recommended tables:
 - A logical question may have multiple immutable versions.
 
 **`exam_question_versions` — immutable content version**
+
 - `id`, `school_id`, `exam_id`, `question_id`, `version_number`.
 - `question_text`, `question_type`, `marks`, publication state/timestamps, created-by membership.
 - Composite FK `(school_id, exam_id, question_id)` → logical question.
@@ -95,6 +97,7 @@ Recommended tables:
 - Published state transition validates option cardinality in a serialized transaction.
 
 **`exam_question_version_options` — options belonging to a version**
+
 - `id`, `school_id`, `question_id`, `question_version_id`, `option_text`, `is_correct`, `option_order`.
 - Composite FK to exact question version.
 - Unique option order within a version.
@@ -132,6 +135,7 @@ Introduce `exam_attempt_questions` as the per-attempt presentation/marking bindi
 - timestamps
 
 Composite FKs must prove:
+
 - attempt belongs to the exam and school;
 - question belongs to the same exam and school;
 - selected version belongs to that exact logical question and exam.
@@ -145,11 +149,13 @@ Create these rows when the attempt begins, in the same transaction as attempt cr
 Change `student_answers` to reference `exam_attempt_questions`, not a mutable logical question alone.
 
 Recommended columns:
+
 - `school_id`, `attempt_id`, `exam_id`, `attempt_question_id`
 - `question_id`, `question_version_id`, `selected_option_id`
 - correctness/awarded marks and server timestamps
 
 The preferred FK path is:
+
 1. Answer references the exact attempt-question snapshot.
 2. Selected option references `(school_id, question_version_id, option_id)` in the immutable version-option table.
 3. Unique answer per `(school_id, attempt_id, attempt_question_id)`.
@@ -207,6 +213,7 @@ Do not create a migration against Development or Production as the first test.
 ## 10. Open implementation choices
 
 Before executable DDL, resolve:
+
 1. Whether the logical question table remains named `exam_questions` or is renamed to `exam_question_items`.
 2. Whether version publication is enforced with a carefully designed database trigger or a single privileged service transaction plus database immutability triggers.
 3. Whether attempt question order is materialized per attempt (recommended) or generated deterministically at read time.

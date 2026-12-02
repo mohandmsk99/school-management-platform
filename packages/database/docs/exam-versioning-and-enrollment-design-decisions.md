@@ -7,26 +7,28 @@ This document resolves the open choices left by `exam-question-versioning-and-en
 
 ## 1. Decisions at a glance
 
-| Topic | Decision |
-|---|---|
-| Logical question table | Keep the name `exam_questions`; it becomes the stable exam question slot, not the mutable prompt/answer content. |
-| Version table | Add `exam_question_versions`; one logical question can have multiple numbered immutable published versions. |
-| Option table | Add `exam_question_version_options`; options and correctness belong to a single version. |
-| Publication enforcement | One privileged application transaction validates and publishes; database triggers/permissions prevent mutation of published versions and options. |
-| Attempt presentation | Materialize `exam_attempt_questions` at attempt creation; persist question order and option presentation order per attempt. |
-| Marks | Read question maximum marks from the immutable version; do not duplicate it in attempt-question rows in the first release. Persist attempt-level total-maximum snapshot if exam-level totals can change for future cohorts. |
-| Media/attachments | Out of scope for the first exam release; add a separately versioned attachment model only when a concrete media requirement is approved. |
-| Enrollment binding | Attempt references the exact enrollment and the exam's exact school/classroom/academic-year identity through composite FKs. |
-| Historical rows | Restrict deletion of enrollments, attempts, published versions, and referenced options. Archive rather than delete. |
+| Topic                   | Decision                                                                                                                                                                                                                    |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Logical question table  | Keep the name `exam_questions`; it becomes the stable exam question slot, not the mutable prompt/answer content.                                                                                                            |
+| Version table           | Add `exam_question_versions`; one logical question can have multiple numbered immutable published versions.                                                                                                                 |
+| Option table            | Add `exam_question_version_options`; options and correctness belong to a single version.                                                                                                                                    |
+| Publication enforcement | One privileged application transaction validates and publishes; database triggers/permissions prevent mutation of published versions and options.                                                                           |
+| Attempt presentation    | Materialize `exam_attempt_questions` at attempt creation; persist question order and option presentation order per attempt.                                                                                                 |
+| Marks                   | Read question maximum marks from the immutable version; do not duplicate it in attempt-question rows in the first release. Persist attempt-level total-maximum snapshot if exam-level totals can change for future cohorts. |
+| Media/attachments       | Out of scope for the first exam release; add a separately versioned attachment model only when a concrete media requirement is approved.                                                                                    |
+| Enrollment binding      | Attempt references the exact enrollment and the exam's exact school/classroom/academic-year identity through composite FKs.                                                                                                 |
+| Historical rows         | Restrict deletion of enrollments, attempts, published versions, and referenced options. Archive rather than delete.                                                                                                         |
 
 ## 2. Logical question versus version
 
 Keep `exam_questions` as the stable slot within an exam:
+
 - Identity and placement: `school_id`, `exam_id`, `id`, `question_order`.
 - It does not hold the authoritative student-facing prompt, type, marks, or options after versioning is introduced.
 - It may hold lifecycle fields for the slot (for example active/archived), but must not duplicate version content.
 
 Add `exam_question_versions`:
+
 - `id`, `school_id`, `exam_id`, `question_id`, `version_number`.
 - `question_text`, `question_type`, `marks`.
 - `status` with at least draft and published; include publisher and publication timestamp.
@@ -40,6 +42,7 @@ A published version remains immutable even if no attempt has yet referenced it. 
 ## 3. Version option and publication integrity
 
 Add `exam_question_version_options` with version-scoped identity and fields:
+
 - `school_id`, `exam_id`, `question_id`, `question_version_id`, `id`.
 - `option_text`, `option_order`, `is_correct`.
 
@@ -48,11 +51,13 @@ The final FK should prove the option belongs to the exact question version. Enfo
 Publication is a single transaction that locks the logical question and target draft version, validates the entire option set, and changes the version state to published only after all checks pass.
 
 Validation rules:
+
 - MCQ: at least two options, exactly one correct.
 - True/false: exactly two options, exactly one correct; the application supplies the two controlled labels/translations and does not accept an arbitrary number of choices.
 - All option text is non-empty; order values are positive and unique.
 
 Database-side immutability guard:
+
 - Reject UPDATE/DELETE of a published version.
 - Reject INSERT/UPDATE/DELETE of options belonging to a published version.
 - Reject transition from published back to draft.
@@ -63,12 +68,14 @@ The publication service transaction is responsible for cross-row cardinality val
 ## 4. Per-attempt presentation snapshot
 
 Add `exam_attempt_questions`:
+
 - `id`, `school_id`, `exam_id`, `attempt_id`.
 - `question_id`, `question_version_id`.
 - `presented_order`.
 - Optional stable audit metadata such as presentation creation timestamp.
 
 The attempt-question row references:
+
 1. The attempt under the same school and exam.
 2. The logical question under the same school and exam.
 3. A published version belonging to that exact logical question.
@@ -92,6 +99,7 @@ Awarded marks and correctness are finalized by trusted server-side grading. Clie
 ## 6. Enrollment and exam identity
 
 The exam's class and academic year must be derived from its teacher assignment or duplicated under a composite FK that proves exact agreement. Preferred target:
+
 - Keep `teacher_assignment_id` on exam.
 - Add `academic_year_id` and `classroom_id` to exam for direct relational binding.
 - Add a composite unique key to teacher assignments over `(school_id, academic_year_id, classroom_id, id)`.
@@ -100,6 +108,7 @@ The exam's class and academic year must be derived from its teacher assignment o
 Add a composite unique key to enrollments over `(school_id, academic_year_id, classroom_id, member_id, id)`.
 
 Attempt retains `school_id`, `exam_id`, `academic_year_id`, `classroom_id`, `student_member_id`, and `enrollment_id`. Its FKs prove:
+
 - the exam is in the declared school/class/year;
 - the enrollment belongs to that same school/class/year and exact student member.
 
@@ -108,6 +117,7 @@ Do not use cascading deletion for enrollment history. Status is mutable and must
 ## 7. Attempt creation transaction and concurrency
 
 Use one service transaction for:
+
 1. Verify session, membership, student role, school, academic year, and active enrollment.
 2. Lock exam and teacher-assignment rows in a documented global lock order.
 3. Verify exam publication, availability, schedule, and active assignment.
@@ -124,6 +134,7 @@ Define the policy for enrollment withdrawal racing with attempt creation: whiche
 ## 8. First-release scope
 
 Included:
+
 - MCQ and true/false only.
 - Immutable published question versions.
 - Version-scoped options and correctness.
@@ -132,6 +143,7 @@ Included:
 - Exact numeric marks and server-side grading.
 
 Deferred:
+
 - Image/audio/video question attachments.
 - Reusable question bank shared across exams.
 - Essay/free-text responses.

@@ -33,22 +33,22 @@ All fixtures must be created through test setup code and rolled back or discarde
 
 ## 3. Database integrity acceptance tests
 
-| ID | Scenario | Expected result | Primary enforcement |
-|---|---|---|---|
-| DB-01 | Insert a valid answer selecting an option belonging to its question, exam, school, and attempt | Accepted | Composite foreign keys and uniqueness |
-| DB-02 | Reference an exam from School B while inserting a School A attempt or question | Rejected | Composite foreign keys |
-| DB-03 | Reference an attempt from a different exam than the answer's exam | Rejected | Composite foreign key including school, attempt, and exam |
-| DB-04 | Reference a question from a different exam than the answer's exam | Rejected | Composite foreign key including school, exam, and question |
-| DB-05 | Select an option belonging to another question in the same exam | Rejected | Composite foreign key including school, question, and option |
-| DB-06 | Select an option from another school | Rejected | Composite foreign key including school, question, and option |
-| DB-07 | Insert two answers for the same attempt and question | Rejected | Unique constraint |
-| DB-08 | Insert an answer with no selected option under the approved option-only answer model | Rejected | NOT NULL / check constraint |
-| DB-09 | Insert an answer with both option and free-text answer fields when free text is not supported | Rejected; free-text column should not exist in the approved model | Schema contract test |
-| DB-10 | Insert a question type outside single-correct MCQ and true/false | Rejected | CHECK constraint |
-| DB-11 | Create duplicate option ordering within the same question | Rejected | Unique constraint |
-| DB-12 | Delete exam settings while the exam still exists | Rejected or prevented through the approved deletion lifecycle | FK / trigger / service lifecycle; exact mechanism must be documented |
-| DB-13 | Create an exam and verify default settings are created exactly once with approved defaults | Settings row exists with expected values | Transactional trigger or service transaction; choose one authoritative mechanism |
-| DB-14 | Attempt to create duplicate settings for one school/exam | Rejected | Unique constraint |
+| ID    | Scenario                                                                                       | Expected result                                                   | Primary enforcement                                                              |
+| ----- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| DB-01 | Insert a valid answer selecting an option belonging to its question, exam, school, and attempt | Accepted                                                          | Composite foreign keys and uniqueness                                            |
+| DB-02 | Reference an exam from School B while inserting a School A attempt or question                 | Rejected                                                          | Composite foreign keys                                                           |
+| DB-03 | Reference an attempt from a different exam than the answer's exam                              | Rejected                                                          | Composite foreign key including school, attempt, and exam                        |
+| DB-04 | Reference a question from a different exam than the answer's exam                              | Rejected                                                          | Composite foreign key including school, exam, and question                       |
+| DB-05 | Select an option belonging to another question in the same exam                                | Rejected                                                          | Composite foreign key including school, question, and option                     |
+| DB-06 | Select an option from another school                                                           | Rejected                                                          | Composite foreign key including school, question, and option                     |
+| DB-07 | Insert two answers for the same attempt and question                                           | Rejected                                                          | Unique constraint                                                                |
+| DB-08 | Insert an answer with no selected option under the approved option-only answer model           | Rejected                                                          | NOT NULL / check constraint                                                      |
+| DB-09 | Insert an answer with both option and free-text answer fields when free text is not supported  | Rejected; free-text column should not exist in the approved model | Schema contract test                                                             |
+| DB-10 | Insert a question type outside single-correct MCQ and true/false                               | Rejected                                                          | CHECK constraint                                                                 |
+| DB-11 | Create duplicate option ordering within the same question                                      | Rejected                                                          | Unique constraint                                                                |
+| DB-12 | Delete exam settings while the exam still exists                                               | Rejected or prevented through the approved deletion lifecycle     | FK / trigger / service lifecycle; exact mechanism must be documented             |
+| DB-13 | Create an exam and verify default settings are created exactly once with approved defaults     | Settings row exists with expected values                          | Transactional trigger or service transaction; choose one authoritative mechanism |
+| DB-14 | Attempt to create duplicate settings for one school/exam                                       | Rejected                                                          | Unique constraint                                                                |
 
 For rejection tests, assert the specific constraint or documented error contract, not merely that some error occurred. Expected PostgreSQL classes commonly include:
 

@@ -353,8 +353,9 @@ describe.skipIf(!databaseUrl)(
 
     it("rejects an attempt whose enrollment belongs to another classroom", async () => {
       await expect(
-        getClient().begin((transaction) =>
-          transaction`
+        getClient().begin(
+          (transaction) =>
+            transaction`
             INSERT INTO exam_attempts (
               id, school_id, exam_id, academic_year_id, classroom_id,
               student_member_id, enrollment_id
@@ -374,8 +375,9 @@ describe.skipIf(!databaseUrl)(
 
     it("rejects an answer option from a different question version", async () => {
       await expect(
-        getClient().begin((transaction) =>
-          transaction`
+        getClient().begin(
+          (transaction) =>
+            transaction`
             INSERT INTO student_answers (
               id, school_id, attempt_id, attempt_question_id,
               question_version_id, selected_option_id
@@ -413,8 +415,9 @@ describe.skipIf(!databaseUrl)(
       `;
 
       await expect(
-        getClient().begin((transaction) =>
-          transaction`
+        getClient().begin(
+          (transaction) =>
+            transaction`
             INSERT INTO student_answers (
               id, school_id, attempt_id, attempt_question_id,
               question_version_id, selected_option_id

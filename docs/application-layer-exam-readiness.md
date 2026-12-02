@@ -9,22 +9,26 @@
 The current application is still a bootstrap scaffold. There is no exam, question, option, attempt, answer, grading, or exam-settings service/controller/API implementation to reconcile yet.
 
 ### API
+
 - `apps/api/src/app.module.ts` registers only `HealthController`.
 - `apps/api/src/main.ts` starts NestJS and applies the `api/v1` prefix.
 - `apps/api/src/health.controller.ts` exposes only a health response.
 - Its only test checks the health response.
 
 ### Web
+
 - `apps/web/src/app/page.tsx` is a placeholder landing page.
 - No exam authoring, student exam-taking, result, or settings UI exists in this reviewed ref.
 
 ### Telegram bot
+
 - `apps/telegram-bot/src/index.ts` starts grammY and implements only `/start`.
 - It requires a single `TELEGRAM_BOT_TOKEN` environment variable.
 - No school-specific bot routing, exam flows, answer submission, or outbound exam notification implementation exists in this scaffold.
 - The current bot test only asserts that the token variable name equals itself; it does not test bot behavior.
 
 ### Worker
+
 - `apps/worker/src/index.ts` is a placeholder process.
 - No exam scheduling, automatic submission, grading, or notification jobs exist.
 - The current worker test only checks a literal placeholder string.
