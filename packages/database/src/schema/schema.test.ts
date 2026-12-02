@@ -222,6 +222,15 @@ describe("database schema baseline", () => {
     );
   });
 
+  it("snapshots timed duration and deadline on each attempt", () => {
+    const table = getTableConfig(schema.examAttempts);
+    const columns = new Map(table.columns.map((column) => [column.name, column]));
+    expect(columns.get('duration_minutes_snapshot')).toBeDefined();
+    expect(columns.get('expires_at')).toBeDefined();
+    expect(table.checks.map((item) => item.name)).toContain(
+      'exam_attempts_duration_snapshot_valid',
+    );
+  });
   it("allows only the approved exam attempt states", () => {
     const table = getTableConfig(schema.examAttempts);
     const statusCheck = table.checks.find(
