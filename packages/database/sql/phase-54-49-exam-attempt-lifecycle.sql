@@ -11,7 +11,7 @@
 -- Lock order for start_exam_attempt:
 --   exam -> teacher assignment -> enrollment -> student/teacher membership
 --   -> exam settings -> per-student advisory quota lock.
--- Schedule-slot writers must also lock the parent exam before changing a slot.
+-- Schedule-slot writers lock the parent exam before changing a slot.
 
 CREATE OR REPLACE FUNCTION app_private.guard_exam_attempt_transition()
 RETURNS trigger
@@ -36,7 +36,8 @@ BEGIN
     NEW.enrollment_id,
     NEW.attempt_number,
     NEW.total_marks_snapshot,
-    NEW.started_at
+    NEW.started_at,
+    NEW.created_at
   ) IS DISTINCT FROM ROW(
     OLD.school_id,
     OLD.exam_id,
@@ -46,7 +47,8 @@ BEGIN
     OLD.enrollment_id,
     OLD.attempt_number,
     OLD.total_marks_snapshot,
-    OLD.started_at
+    OLD.started_at,
+    OLD.created_at
   ) THEN
     RAISE EXCEPTION 'exam attempt identity and start snapshot are immutable';
   END IF;
@@ -95,6 +97,75 @@ FOR EACH ROW
 EXECUTE FUNCTION app_private.guard_exam_attempt_transition();
 
 
+CREATE OR REPLACE FUNCTION app_private.guard_exam_schedule_slot_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public, app_private
+AS $
+DECLARE
+  target_school_id uuid;
+  target_exam_id uuid;
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    target_school_id := OLD.school_id;
+    target_exam_id := OLD.exam_id;
+  ELSE
+    target_school_id := NEW.school_id;
+    target_exam_id := NEW.exam_id;
+  END IF;
+
+  PERFORM 1
+  FROM public.exams
+  WHERE school_id = target_school_id
+    AND id = target_exam_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'schedule slot exam does not exist';
+  END IF;
+
+  IF TG_OP = 'UPDATE'
+    AND ROW(
+      NEW.school_id,
+      NEW.academic_year_id,
+      NEW.classroom_id,
+      NEW.exam_id,
+      NEW.teacher_assignment_id
+    ) IS DISTINCT FROM ROW(
+      OLD.school_id,
+      OLD.academic_year_id,
+      OLD.classroom_id,
+      OLD.exam_id,
+      OLD.teacher_assignment_id
+    ) THEN
+    RAISE EXCEPTION 'schedule slot identity is immutable';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM public.exam_attempts
+    WHERE school_id = target_school_id
+      AND exam_id = target_exam_id
+  ) THEN
+    RAISE EXCEPTION 'exam schedule cannot change after an attempt exists';
+  END IF;
+
+  IF TG_OP = 'DELETE' THEN
+    RETURN OLD;
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+DROP TRIGGER IF EXISTS trg_exam_schedule_slot_mutation
+  ON public.exam_schedule_slots;
+
+CREATE TRIGGER trg_exam_schedule_slot_mutation
+BEFORE INSERT OR UPDATE OR DELETE ON public.exam_schedule_slots
+FOR EACH ROW
+EXECUTE FUNCTION app_private.guard_exam_schedule_slot_mutation();
+
+
 CREATE OR REPLACE FUNCTION app_private.lock_exam_scoring_policy_after_first_attempt()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -138,6 +209,7 @@ DECLARE
   v_assignment public.teacher_assignments%ROWTYPE;
   v_enrollment public.student_enrollments%ROWTYPE;
   v_settings public.exam_settings%ROWTYPE;
+  v_schedule public.exam_schedule_slots%ROWTYPE;
   v_student_status text;
   v_teacher_status text;
   v_now timestamptz := clock_timestamp();
@@ -199,13 +271,14 @@ BEGIN
     RAISE EXCEPTION 'student school membership is not active';
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1
-    FROM public.school_member_roles
-    WHERE school_id = p_school_id
-      AND member_id = v_enrollment.member_id
-      AND role = 'student'
-  ) THEN
+  PERFORM 1
+  FROM public.school_member_roles
+  WHERE school_id = p_school_id
+    AND member_id = v_enrollment.member_id
+    AND role = 'student'
+  FOR SHARE;
+
+  IF NOT FOUND THEN
     RAISE EXCEPTION 'attempt owner does not have the student role';
   END IF;
 
@@ -216,32 +289,32 @@ BEGIN
     AND id = v_assignment.teacher_member_id
   FOR SHARE;
 
-  IF NOT FOUND OR v_teacher_status <> 'active'
-    OR NOT EXISTS (
-      SELECT 1
-      FROM public.school_member_roles
-      WHERE school_id = p_school_id
-        AND member_id = v_assignment.teacher_member_id
-        AND role = 'teacher'
-    ) THEN
+  IF NOT FOUND OR v_teacher_status <> 'active' THEN
     RAISE EXCEPTION 'exam teacher membership is not active';
+  END IF;
+
+  PERFORM 1
+  FROM public.school_member_roles
+  WHERE school_id = p_school_id
+    AND member_id = v_assignment.teacher_member_id
+    AND role = 'teacher'
+  FOR SHARE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'exam teacher does not have the teacher role';
   END IF;
 
   -- A fixed classroom slot, when present, is an additional start-time gate.
   -- Availability windows alone do not reserve classroom timetable time.
-  IF EXISTS (
-    SELECT 1
-    FROM public.exam_schedule_slots
-    WHERE school_id = p_school_id
-      AND exam_id = p_exam_id
-  ) AND NOT EXISTS (
-    SELECT 1
-    FROM public.exam_schedule_slots
-    WHERE school_id = p_school_id
-      AND exam_id = p_exam_id
-      AND starts_at <= v_now
-      AND v_now < ends_at
-    FOR SHARE
+  SELECT *
+  INTO v_schedule
+  FROM public.exam_schedule_slots
+  WHERE school_id = p_school_id
+    AND exam_id = p_exam_id
+  FOR SHARE;
+
+  IF FOUND AND NOT (
+    v_schedule.starts_at <= v_now AND v_now < v_schedule.ends_at
   ) THEN
     RAISE EXCEPTION 'exam is outside its fixed classroom schedule slot';
   END IF;
