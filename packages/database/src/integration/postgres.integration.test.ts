@@ -15,14 +15,265 @@ describe.skipIf(!databaseUrl)(
       return client;
     };
 
-    beforeAll(() => {
-      // The suite is skipped unless the isolated test database URL is supplied.
+    beforeAll(async () => {
       client = postgres(databaseUrl!, {
         max: 1,
         connect_timeout: 5,
         idle_timeout: 5,
         prepare: false,
       });
+
+      await client.unsafe(`
+        CREATE TEMP TABLE teacher_assignments (
+          id uuid PRIMARY KEY,
+          school_id uuid NOT NULL,
+          academic_year_id uuid NOT NULL,
+          classroom_id uuid NOT NULL,
+          UNIQUE (school_id, academic_year_id, classroom_id, id)
+        );
+
+        CREATE TEMP TABLE exams (
+          id uuid PRIMARY KEY,
+          school_id uuid NOT NULL,
+          academic_year_id uuid NOT NULL,
+          classroom_id uuid NOT NULL,
+          teacher_assignment_id uuid NOT NULL,
+          UNIQUE (school_id, id, academic_year_id, classroom_id),
+          FOREIGN KEY (
+            school_id, academic_year_id, classroom_id, teacher_assignment_id
+          ) REFERENCES teacher_assignments (
+            school_id, academic_year_id, classroom_id, id
+          )
+        );
+
+        CREATE TEMP TABLE student_enrollments (
+          id uuid PRIMARY KEY,
+          school_id uuid NOT NULL,
+          academic_year_id uuid NOT NULL,
+          classroom_id uuid NOT NULL,
+          member_id uuid NOT NULL,
+          status text NOT NULL,
+          UNIQUE (
+            school_id, academic_year_id, classroom_id, member_id, id
+          )
+        );
+
+        CREATE TEMP TABLE exam_attempts (
+          id uuid PRIMARY KEY,
+          school_id uuid NOT NULL,
+          exam_id uuid NOT NULL,
+          academic_year_id uuid NOT NULL,
+          classroom_id uuid NOT NULL,
+          student_member_id uuid NOT NULL,
+          enrollment_id uuid NOT NULL,
+          UNIQUE (school_id, id, exam_id),
+          FOREIGN KEY (
+            school_id, exam_id, academic_year_id, classroom_id
+          ) REFERENCES exams (
+            school_id, id, academic_year_id, classroom_id
+          ),
+          FOREIGN KEY (
+            school_id, academic_year_id, classroom_id,
+            student_member_id, enrollment_id
+          ) REFERENCES student_enrollments (
+            school_id, academic_year_id, classroom_id, member_id, id
+          )
+        );
+
+        CREATE TEMP TABLE exam_questions (
+          id uuid PRIMARY KEY,
+          school_id uuid NOT NULL,
+          exam_id uuid NOT NULL,
+          UNIQUE (school_id, exam_id, id),
+          FOREIGN KEY (school_id, exam_id)
+            REFERENCES exams (school_id, id)
+        );
+
+        CREATE TEMP TABLE exam_question_versions (
+          id uuid PRIMARY KEY,
+          school_id uuid NOT NULL,
+          exam_id uuid NOT NULL,
+          question_id uuid NOT NULL,
+          published boolean NOT NULL DEFAULT false,
+          prompt text NOT NULL,
+          UNIQUE (school_id, question_id, id),
+          UNIQUE (school_id, exam_id, question_id, id),
+          FOREIGN KEY (school_id, exam_id, question_id)
+            REFERENCES exam_questions (school_id, exam_id, id)
+        );
+
+        CREATE TEMP TABLE exam_question_version_options (
+          id uuid PRIMARY KEY,
+          school_id uuid NOT NULL,
+          question_version_id uuid NOT NULL,
+          option_text text NOT NULL,
+          is_correct boolean NOT NULL,
+          UNIQUE (school_id, question_version_id, id),
+          FOREIGN KEY (school_id, question_version_id)
+            REFERENCES exam_question_versions (school_id, id)
+        );
+
+        CREATE TEMP TABLE exam_attempt_questions (
+          id uuid PRIMARY KEY,
+          school_id uuid NOT NULL,
+          attempt_id uuid NOT NULL,
+          exam_id uuid NOT NULL,
+          question_version_id uuid NOT NULL,
+          UNIQUE (school_id, attempt_id, id),
+          FOREIGN KEY (school_id, attempt_id, exam_id)
+            REFERENCES exam_attempts (school_id, id, exam_id),
+          FOREIGN KEY (school_id, question_version_id)
+            REFERENCES exam_question_versions (school_id, id)
+        );
+
+        CREATE TEMP TABLE student_answers (
+          id uuid PRIMARY KEY,
+          school_id uuid NOT NULL,
+          attempt_id uuid NOT NULL,
+          attempt_question_id uuid NOT NULL,
+          question_version_id uuid NOT NULL,
+          selected_option_id uuid NOT NULL,
+          UNIQUE (school_id, attempt_id, attempt_question_id),
+          FOREIGN KEY (school_id, attempt_id, attempt_question_id)
+            REFERENCES exam_attempt_questions (school_id, attempt_id, id),
+          FOREIGN KEY (school_id, question_version_id, selected_option_id)
+            REFERENCES exam_question_version_options (
+              school_id, question_version_id, id
+            )
+        );
+
+        CREATE FUNCTION pg_temp.reject_published_version_mutation()
+        RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+          IF OLD.published THEN
+            RAISE EXCEPTION 'published question versions are immutable';
+          END IF;
+          RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+        END;
+        $$;
+
+        CREATE TRIGGER immutable_published_version
+        BEFORE UPDATE OR DELETE ON exam_question_versions
+        FOR EACH ROW EXECUTE FUNCTION pg_temp.reject_published_version_mutation();
+
+        CREATE FUNCTION pg_temp.reject_published_option_mutation()
+        RETURNS trigger LANGUAGE plpgsql AS $$
+        DECLARE
+          version_is_published boolean;
+          version_key uuid;
+        BEGIN
+          version_key := CASE WHEN TG_OP = 'DELETE'
+            THEN OLD.question_version_id ELSE NEW.question_version_id END;
+          SELECT published INTO version_is_published
+          FROM exam_question_versions WHERE id = version_key;
+          IF version_is_published THEN
+            RAISE EXCEPTION 'options of published question versions are immutable';
+          END IF;
+          RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+        END;
+        $$;
+
+        CREATE TRIGGER immutable_published_options
+        BEFORE INSERT OR UPDATE OR DELETE ON exam_question_version_options
+        FOR EACH ROW EXECUTE FUNCTION pg_temp.reject_published_option_mutation();
+
+        INSERT INTO teacher_assignments VALUES (
+          '10000000-0000-4000-8000-000000000001',
+          '20000000-0000-4000-8000-000000000001',
+          '30000000-0000-4000-8000-000000000001',
+          '40000000-0000-4000-8000-000000000001'
+        );
+
+        INSERT INTO exams VALUES (
+          '50000000-0000-4000-8000-000000000001',
+          '20000000-0000-4000-8000-000000000001',
+          '30000000-0000-4000-8000-000000000001',
+          '40000000-0000-4000-8000-000000000001',
+          '10000000-0000-4000-8000-000000000001'
+        );
+
+        INSERT INTO student_enrollments VALUES
+          (
+            '60000000-0000-4000-8000-000000000001',
+            '20000000-0000-4000-8000-000000000001',
+            '30000000-0000-4000-8000-000000000001',
+            '40000000-0000-4000-8000-000000000001',
+            '70000000-0000-4000-8000-000000000001',
+            'active'
+          ),
+          (
+            '60000000-0000-4000-8000-000000000002',
+            '20000000-0000-4000-8000-000000000001',
+            '30000000-0000-4000-8000-000000000001',
+            '40000000-0000-4000-8000-000000000002',
+            '70000000-0000-4000-8000-000000000001',
+            'active'
+          );
+
+        INSERT INTO exam_attempts VALUES (
+          '80000000-0000-4000-8000-000000000001',
+          '20000000-0000-4000-8000-000000000001',
+          '50000000-0000-4000-8000-000000000001',
+          '30000000-0000-4000-8000-000000000001',
+          '40000000-0000-4000-8000-000000000001',
+          '70000000-0000-4000-8000-000000000001',
+          '60000000-0000-4000-8000-000000000001'
+        );
+
+        INSERT INTO exam_questions VALUES
+          (
+            '90000000-0000-4000-8000-000000000001',
+            '20000000-0000-4000-8000-000000000001',
+            '50000000-0000-4000-8000-000000000001'
+          ),
+          (
+            '90000000-0000-4000-8000-000000000002',
+            '20000000-0000-4000-8000-000000000001',
+            '50000000-0000-4000-8000-000000000001'
+          );
+
+        INSERT INTO exam_question_versions VALUES
+          (
+            'a0000000-0000-4000-8000-000000000001',
+            '20000000-0000-4000-8000-000000000001',
+            '50000000-0000-4000-8000-000000000001',
+            '90000000-0000-4000-8000-000000000001',
+            true,
+            'Published prompt'
+          ),
+          (
+            'a0000000-0000-4000-8000-000000000002',
+            '20000000-0000-4000-8000-000000000001',
+            '50000000-0000-4000-8000-000000000001',
+            '90000000-0000-4000-8000-000000000002',
+            true,
+            'Another published prompt'
+          );
+
+        INSERT INTO exam_question_version_options VALUES
+          (
+            'b0000000-0000-4000-8000-000000000001',
+            '20000000-0000-4000-8000-000000000001',
+            'a0000000-0000-4000-8000-000000000001',
+            'Correct',
+            true
+          ),
+          (
+            'b0000000-0000-4000-8000-000000000002',
+            '20000000-0000-4000-8000-000000000001',
+            'a0000000-0000-4000-8000-000000000002',
+            'Other question option',
+            true
+          );
+
+        INSERT INTO exam_attempt_questions VALUES (
+          'c0000000-0000-4000-8000-000000000001',
+          '20000000-0000-4000-8000-000000000001',
+          '80000000-0000-4000-8000-000000000001',
+          '50000000-0000-4000-8000-000000000001',
+          'a0000000-0000-4000-8000-000000000001'
+        );
+      `);
     });
 
     afterAll(async () => {
@@ -54,6 +305,118 @@ describe.skipIf(!databaseUrl)(
       });
 
       expect(result).toBe(7);
+    });
+
+    it("accepts an answer bound to the exact attempt question and version option", async () => {
+      const rows = await getClient()`
+        INSERT INTO student_answers (
+          id, school_id, attempt_id, attempt_question_id,
+          question_version_id, selected_option_id
+        ) VALUES (
+          'd0000000-0000-4000-8000-000000000001',
+          '20000000-0000-4000-8000-000000000001',
+          '80000000-0000-4000-8000-000000000001',
+          'c0000000-0000-4000-8000-000000000001',
+          'a0000000-0000-4000-8000-000000000001',
+          'b0000000-0000-4000-8000-000000000001'
+        )
+        RETURNING id
+      `;
+
+      expect(rows).toHaveLength(1);
+    });
+
+    it("rejects an attempt whose enrollment belongs to another classroom", async () => {
+      await expect(
+        getClient().begin((transaction) =>
+          transaction`
+            INSERT INTO exam_attempts (
+              id, school_id, exam_id, academic_year_id, classroom_id,
+              student_member_id, enrollment_id
+            ) VALUES (
+              '80000000-0000-4000-8000-000000000002',
+              '20000000-0000-4000-8000-000000000001',
+              '50000000-0000-4000-8000-000000000001',
+              '30000000-0000-4000-8000-000000000001',
+              '40000000-0000-4000-8000-000000000001',
+              '70000000-0000-4000-8000-000000000001',
+              '60000000-0000-4000-8000-000000000002'
+            )
+          `,
+        ),
+      ).rejects.toThrow();
+    });
+
+    it("rejects an answer option from a different question version", async () => {
+      await expect(
+        getClient().begin((transaction) =>
+          transaction`
+            INSERT INTO student_answers (
+              id, school_id, attempt_id, attempt_question_id,
+              question_version_id, selected_option_id
+            ) VALUES (
+              'd0000000-0000-4000-8000-000000000002',
+              '20000000-0000-4000-8000-000000000001',
+              '80000000-0000-4000-8000-000000000001',
+              'c0000000-0000-4000-8000-000000000001',
+              'a0000000-0000-4000-8000-000000000001',
+              'b0000000-0000-4000-8000-000000000002'
+            )
+          `,
+        ),
+      ).rejects.toThrow();
+    });
+
+    it("rejects duplicate answers for the same attempt question", async () => {
+      await getClient()`
+        INSERT INTO student_answers (
+          id, school_id, attempt_id, attempt_question_id,
+          question_version_id, selected_option_id
+        ) VALUES (
+          'd0000000-0000-4000-8000-000000000003',
+          '20000000-0000-4000-8000-000000000001',
+          '80000000-0000-4000-8000-000000000001',
+          'c0000000-0000-4000-8000-000000000001',
+          'a0000000-0000-4000-8000-000000000001',
+          'b0000000-0000-4000-8000-000000000001'
+        )
+      `;
+
+      await expect(
+        getClient().begin((transaction) =>
+          transaction`
+            INSERT INTO student_answers (
+              id, school_id, attempt_id, attempt_question_id,
+              question_version_id, selected_option_id
+            ) VALUES (
+              'd0000000-0000-4000-8000-000000000004',
+              '20000000-0000-4000-8000-000000000001',
+              '80000000-0000-4000-8000-000000000001',
+              'c0000000-0000-4000-8000-000000000001',
+              'a0000000-0000-4000-8000-000000000001',
+              'b0000000-0000-4000-8000-000000000001'
+            )
+          `,
+        ),
+      ).rejects.toThrow();
+    });
+
+    it("prevents mutation of published question versions and their options", async () => {
+      await expect(
+        getClient()`
+          UPDATE exam_question_versions
+          SET prompt = 'Changed published prompt'
+          WHERE id = 'a0000000-0000-4000-8000-000000000001'
+        `,
+      ).rejects.toThrow(/immutable/);
+
+      await expect(
+        getClient()`
+          UPDATE exam_question_version_options
+          SET option_text = 'Changed published option'
+          WHERE id = 'b0000000-0000-4000-8000-000000000001'
+        `,
+      ).rejects.toThrow(/immutable/);
     });
   },
 );
