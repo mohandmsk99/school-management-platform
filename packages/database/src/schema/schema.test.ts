@@ -132,7 +132,8 @@ describe("database schema baseline", () => {
       (item) => item.getName() === "fk_exam_attempt_question_options_question",
     );
     const versionOptionForeignKey = table.foreignKeys.find(
-      (item) => item.getName() === "fk_exam_attempt_question_options_version_option",
+      (item) =>
+        item.getName() === "fk_exam_attempt_question_options_version_option",
     );
 
     expect(questionForeignKey?.reference().columns).toHaveLength(6);
