@@ -56,10 +56,7 @@ export const examScheduleSlots = pgTable(
       "exam_schedule_slots_interval_valid",
       sql`${table.endsAt} > ${table.startsAt}`,
     ),
-    uniqueIndex("uq_exam_schedule_slots_exam").on(
-      table.schoolId,
-      table.examId,
-    ),
+    uniqueIndex("uq_exam_schedule_slots_exam").on(table.schoolId, table.examId),
     index("idx_exam_schedule_slots_classroom_interval").on(
       table.schoolId,
       table.academicYearId,
