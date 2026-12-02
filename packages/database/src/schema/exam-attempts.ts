@@ -12,7 +12,7 @@ import {
   numeric,
 } from "drizzle-orm/pg-core";
 import { exams } from "./exams.js";
-import { schoolMembers } from "./school-members.js";
+import { studentEnrollments } from "./student-enrollments.js";
 
 export const examAttempts = pgTable(
   "exam_attempts",
@@ -20,7 +20,10 @@ export const examAttempts = pgTable(
     id: uuid("id").defaultRandom().primaryKey(),
     schoolId: uuid("school_id").notNull(),
     examId: uuid("exam_id").notNull(),
+    academicYearId: uuid("academic_year_id").notNull(),
+    classroomId: uuid("classroom_id").notNull(),
     studentMemberId: uuid("student_member_id").notNull(),
+    enrollmentId: uuid("enrollment_id").notNull(),
     attemptNumber: integer("attempt_number").notNull(),
     status: varchar("status").notNull().default("in_progress"),
     startedAt: timestamp("started_at", { withTimezone: true })
@@ -42,9 +45,21 @@ export const examAttempts = pgTable(
       foreignColumns: [exams.schoolId, exams.id],
     }).onDelete("restrict"),
     foreignKey({
-      name: "fk_exam_attempts_student",
-      columns: [table.schoolId, table.studentMemberId],
-      foreignColumns: [schoolMembers.schoolId, schoolMembers.id],
+      name: "fk_exam_attempts_enrollment_identity",
+      columns: [
+        table.schoolId,
+        table.academicYearId,
+        table.classroomId,
+        table.studentMemberId,
+        table.enrollmentId,
+      ],
+      foreignColumns: [
+        studentEnrollments.schoolId,
+        studentEnrollments.academicYearId,
+        studentEnrollments.classroomId,
+        studentEnrollments.memberId,
+        studentEnrollments.id,
+      ],
     }).onDelete("restrict"),
     check(
       "exam_attempts_marks_valid",
@@ -53,11 +68,11 @@ export const examAttempts = pgTable(
     check("exam_attempts_number_valid", sql`${table.attemptNumber} > 0`),
     check(
       "exam_attempts_status_valid",
-      sql`${table.status} IN ('in_progress', 'submitted', 'graded', 'cancelled')`,
+      sql`${table.status} IN ('in_progress', 'submitted', 'graded', 'cancelled', 'expired', 'disconnected_submitted')`,
     ),
     check(
       "exam_attempts_submission_valid",
-      sql`(${table.status} = 'in_progress' AND ${table.submittedAt} IS NULL) OR ${table.status} IN ('submitted', 'graded', 'cancelled')`,
+      sql`(${table.status} = 'in_progress' AND ${table.submittedAt} IS NULL) OR (${table.status} IN ('submitted', 'graded', 'expired', 'disconnected_submitted') AND ${table.submittedAt} IS NOT NULL) OR ${table.status} = 'cancelled'`,
     ),
     uniqueIndex("uq_exam_attempts_school_id").on(table.schoolId, table.id),
     uniqueIndex("uq_exam_attempts_number").on(
@@ -65,6 +80,11 @@ export const examAttempts = pgTable(
       table.examId,
       table.studentMemberId,
       table.attemptNumber,
+    ),
+    uniqueIndex("uq_exam_attempts_school_id_exam").on(
+      table.schoolId,
+      table.id,
+      table.examId,
     ),
     index("idx_exam_attempts_student").on(
       table.schoolId,
@@ -75,11 +95,6 @@ export const examAttempts = pgTable(
       table.schoolId,
       table.examId,
       table.status,
-    ),
-    uniqueIndex("uq_exam_attempts_school_id_exam").on(
-      table.schoolId,
-      table.id,
-      table.examId,
     ),
   ],
 );
