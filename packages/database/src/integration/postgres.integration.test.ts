@@ -167,12 +167,22 @@ describe.skipIf(!databaseUrl)(
           version_is_published boolean;
           version_key uuid;
         BEGIN
-          version_key := CASE WHEN TG_OP = 'DELETE'
-            THEN OLD.question_version_id ELSE NEW.question_version_id END;
-          SELECT published INTO version_is_published
-          FROM exam_question_versions WHERE id = version_key;
-          IF version_is_published THEN
-            RAISE EXCEPTION 'options of published question versions are immutable';
+          IF TG_OP <> 'INSERT' THEN
+            SELECT published INTO version_is_published
+            FROM exam_question_versions
+            WHERE id = OLD.question_version_id;
+            IF version_is_published THEN
+              RAISE EXCEPTION 'options of published question versions are immutable';
+            END IF;
+          END IF;
+
+          IF TG_OP <> 'DELETE' THEN
+            SELECT published INTO version_is_published
+            FROM exam_question_versions
+            WHERE id = NEW.question_version_id;
+            IF version_is_published THEN
+              RAISE EXCEPTION 'options of published question versions are immutable';
+            END IF;
           END IF;
           IF TG_OP = 'DELETE' THEN
             RETURN OLD;
@@ -383,7 +393,10 @@ describe.skipIf(!databaseUrl)(
     });
 
     it("rejects duplicate answers for the same attempt question", async () => {
-      await getClient()`
+      // Clear the acceptance-test row so this test controls the first insert.
+      await getClient()`DELETE FROM student_answers
+        WHERE id = 'd0000000-0000-4000-8000-000000000001'`;
+      await getClient()
         INSERT INTO student_answers (
           id, school_id, attempt_id, attempt_question_id,
           question_version_id, selected_option_id
