@@ -189,7 +189,7 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
       .replaceAll("public.", `${schemaName}.`)
       .replaceAll("app_private.", `${schemaName}_private.`)
       .replaceAll(
-        "pg_catalog, public, app_private",
+        `pg_catalog, ${schemaName}, app_private`,
         `pg_catalog, ${schemaName}, ${schemaName}_private`,
       );
     await db().unsafe(scopedSql);
@@ -424,10 +424,12 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
     });
 
     await started.promise;
-    const second = callStart(contenderDb(), secondEnrollment);
+    const second = expect(
+      callStart(contenderDb(), secondEnrollment),
+    ).rejects.toThrow(/attempt limit has been reached/);
     await waitForQuotaLock();
     allowCommit.resolve();
     await first;
-    await expect(second).rejects.toThrow(/attempt limit has been reached/);
+    await second;
   });
 });
