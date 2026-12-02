@@ -15,7 +15,10 @@ export { teacherProfiles } from "./teacher-profiles.js";
 export { teacherAssignments } from "./teacher-assignments.js";
 export { parentStudentLinks } from "./parent-student-links.js";
 export { examAttempts } from "./exam-attempts.js";
+export { examAttemptQuestions } from "./exam-attempt-questions.js";
 export { examQuestions } from "./exam-questions.js";
+export { examQuestionVersions } from "./exam-question-versions.js";
+export { examQuestionVersionOptions } from "./exam-question-version-options.js";
 export { examSettings } from "./exam-settings.js";
 export { exams } from "./exams.js";
 export { fileAttachments } from "./file-attachments.js";
@@ -43,7 +46,10 @@ import { teacherProfiles } from "./teacher-profiles.js";
 import { teacherAssignments } from "./teacher-assignments.js";
 import { parentStudentLinks } from "./parent-student-links.js";
 import { examAttempts } from "./exam-attempts.js";
+import { examAttemptQuestions } from "./exam-attempt-questions.js";
 import { examQuestions } from "./exam-questions.js";
+import { examQuestionVersions } from "./exam-question-versions.js";
+import { examQuestionVersionOptions } from "./exam-question-version-options.js";
 import { examSettings } from "./exam-settings.js";
 import { exams } from "./exams.js";
 import { fileAttachments } from "./file-attachments.js";
@@ -72,7 +78,10 @@ export const schema = {
   teacherAssignments,
   parentStudentLinks,
   examAttempts,
+  examAttemptQuestions,
   examQuestions,
+  examQuestionVersions,
+  examQuestionVersionOptions,
   examSettings,
   exams,
   fileAttachments,
