@@ -104,9 +104,11 @@ The first source-mapping slice has now been implemented on this review branch:
 - Added `exam_attempt_question_options` to snapshot the exact options and their presentation order for each attempt-question.
 - `exam_attempts` now carries school/year/classroom/student/enrollment identity and includes all six approved statuses.
 - `student_answers` now references an option snapshot actually presented in that attempt, which itself is constrained to the exact question version.
+- `exams` now distinguishes timed and untimed duration with a paired CHECK contract.
+- `exam_settings` now models finite/unlimited attempt limits and highest/latest/average scoring (default latest).
 - Added structural schema assertions for these composite relationships.
 
-This is an implementation slice, not a completed exam schema. The legacy `question_options` mapping remains temporarily present pending an explicit compatibility/removal decision. Exam settings (duration mode, finite/unlimited attempts, scoring policy), attempt state transition enforcement, question publication SQL/immutability, active-enrollment eligibility, and fixed classroom scheduling are not yet fully implemented in the Drizzle/SQL source.
+This is an implementation slice, not a completed exam schema. The legacy `question_options` mapping remains temporarily present pending an explicit compatibility/removal decision. Attempt-state transition enforcement, scoring-policy lock after first attempt, question publication SQL/immutability, active-enrollment eligibility, and fixed classroom scheduling are not yet fully implemented in the Drizzle/SQL source.
 
 The source mapping currently contains four new exam tables in addition to the pre-existing tables. The PostgreSQL integration fixtures still represent test-only target behavior. The new Drizzle mapping has not yet been proven by a generated migration or a clean disposable-database application. Do not infer migration readiness from TypeScript or structural tests alone.
 
