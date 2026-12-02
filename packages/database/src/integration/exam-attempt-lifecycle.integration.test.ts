@@ -268,16 +268,16 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
   it(
     "creates an attempt from an active enrollment and snapshots total marks",
     async () => {
-    const rows = await callStart(db(), ids.enrollment);
-    const attemptId = rows[0]?.attempt_id;
-    const attempts = await db().unsafe(
-      `SELECT status, attempt_number, total_marks_snapshot
-       FROM ${schemaName}.exam_attempts WHERE id = $1`,
-      [attemptId],
-    );
+      const rows = await callStart(db(), ids.enrollment);
+      const attemptId = rows[0]?.attempt_id;
+      const attempts = await db().unsafe(
+        `SELECT status, attempt_number, total_marks_snapshot
+         FROM ${schemaName}.exam_attempts WHERE id = $1`,
+        [attemptId],
+      );
       expect(attempts[0]).toMatchObject({
-      status: "in_progress",
-      attempt_number: 1,
+        status: "in_progress",
+        attempt_number: 1,
         total_marks_snapshot: "20",
       });
     },
