@@ -3,7 +3,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 
-describe.skipIf(!databaseUrl)("disposable classroom exam schedule exclusion", () => {
+describe.skipIf(!databaseUrl)(
+  "disposable classroom exam schedule exclusion",
+  () => {
   let client: ReturnType<typeof postgres> | undefined;
 
   const db = () => {
@@ -89,7 +91,9 @@ describe.skipIf(!databaseUrl)("disposable classroom exam schedule exclusion", ()
         );
     `);
 
-    const rows = await db()`SELECT count(*)::int AS count FROM exam_schedule_slots`;
+    const rows = await db()`
+      SELECT count(*)::int AS count FROM exam_schedule_slots
+    `;
     expect(rows[0]?.count).toBe(3);
   });
 
