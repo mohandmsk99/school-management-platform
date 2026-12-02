@@ -13,7 +13,7 @@
     "lint": "eslint apps packages --max-warnings=0",
     "test": "pnpm -r --if-present test",
     "format": "prettier --write .",
-    "format:check": "prettier --write package.json && git diff -- package.json && exit 1",
+    "format:check": "prettier --check .",
     "db:generate": "pnpm --filter @school/database db:generate",
     "db:migrate": "pnpm --filter @school/database db:migrate",
     "db:check": "pnpm --filter @school/database db:check"
