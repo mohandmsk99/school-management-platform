@@ -14,6 +14,7 @@ describe("database schema baseline", () => {
       "attendance_records",
       "audit_logs",
       "classrooms",
+      "exam_attempt_question_options",
       "exam_attempt_questions",
       "exam_attempts",
       "exam_question_version_options",
@@ -124,19 +125,32 @@ describe("database schema baseline", () => {
     expect(reference?.foreignColumns).toHaveLength(4);
   });
 
-  it("binds answers to the exact presented question and version option", () => {
-    const table = getTableConfig(schema.studentAnswers);
-    const presentedQuestionForeignKey = table.foreignKeys.find(
-      (item) => item.getName() === "fk_student_answers_presented_question",
+  it("snapshots the exact version options and presentation order per attempt", () => {
+    const table = getTableConfig(schema.examAttemptQuestionOptions);
+    const questionForeignKey = table.foreignKeys.find(
+      (item) =>
+        item.getName() === "fk_exam_attempt_question_options_question",
     );
     const versionOptionForeignKey = table.foreignKeys.find(
-      (item) => item.getName() === "fk_student_answers_version_option",
+      (item) =>
+        item.getName() ===
+        "fk_exam_attempt_question_options_version_option",
     );
 
-    expect(presentedQuestionForeignKey?.reference().columns).toHaveLength(6);
-    expect(presentedQuestionForeignKey?.reference().foreignColumns).toHaveLength(6);
+    expect(questionForeignKey?.reference().columns).toHaveLength(6);
+    expect(questionForeignKey?.reference().foreignColumns).toHaveLength(6);
     expect(versionOptionForeignKey?.reference().columns).toHaveLength(4);
     expect(versionOptionForeignKey?.reference().foreignColumns).toHaveLength(4);
+  });
+
+  it("binds each answer to an option actually presented in that attempt", () => {
+    const table = getTableConfig(schema.studentAnswers);
+    const presentedOptionForeignKey = table.foreignKeys.find(
+      (item) => item.getName() === "fk_student_answers_presented_option",
+    );
+
+    expect(presentedOptionForeignKey?.reference().columns).toHaveLength(7);
+    expect(presentedOptionForeignKey?.reference().foreignColumns).toHaveLength(7);
   });
 
   it("allows only the approved exam attempt states", () => {
