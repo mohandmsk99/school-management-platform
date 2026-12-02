@@ -98,6 +98,8 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
         teacher_assignment_id uuid NOT NULL,
         status text NOT NULL,
         total_marks numeric NOT NULL,
+        duration_mode text NOT NULL DEFAULT 'timed',
+        duration_minutes integer,
         available_from timestamptz,
         available_until timestamptz
       );
@@ -158,6 +160,8 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
         enrollment_id uuid NOT NULL,
         attempt_number integer NOT NULL,
         total_marks_snapshot numeric NOT NULL CHECK (total_marks_snapshot > 0),
+        duration_minutes_snapshot integer,
+        expires_at timestamptz,
         status text NOT NULL DEFAULT 'in_progress',
         started_at timestamptz NOT NULL DEFAULT now(),
         submitted_at timestamptz,
@@ -165,6 +169,11 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
         created_at timestamptz NOT NULL DEFAULT now(),
         updated_at timestamptz NOT NULL DEFAULT now(),
         CHECK (attempt_number > 0),
+        CHECK (
+          (duration_minutes_snapshot IS NULL AND expires_at IS NULL) OR
+          (duration_minutes_snapshot BETWEEN 1 AND 600 AND
+           expires_at = started_at + make_interval(mins => duration_minutes_snapshot))
+        ),
         CHECK (
           earned_marks IS NULL OR
           (earned_marks >= 0 AND earned_marks <= total_marks_snapshot)
@@ -208,8 +217,8 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
     );
     await db().unsafe(
       `INSERT INTO ${schemaName}.exams
-        (id, school_id, teacher_assignment_id, status, total_marks)
-       VALUES ($1, $2, $3, 'published', 20)`,
+        (id, school_id, teacher_assignment_id, status, total_marks, duration_mode, duration_minutes)
+       VALUES ($1, $2, $3, 'published', 20, 'timed', 30)`,
       [ids.exam, ids.school, ids.assignment],
     );
     await db().unsafe(
@@ -263,6 +272,12 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
        WHERE school_id = $1 AND exam_id = $2`,
       [ids.school, ids.exam],
     );
+    await db().unsafe(
+      `UPDATE ${schemaName}.exams
+       SET duration_mode = 'timed', duration_minutes = 30
+       WHERE school_id = $1 AND id = $2`,
+      [ids.school, ids.exam],
+    );
   });
 
   afterAll(async () => {
@@ -293,6 +308,58 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
     });
   });
 
+
+  it("snapshots the timed duration and deadline for each attempt", async () => {
+    const rows = await callStart(db(), ids.enrollment);
+    const attemptId = rows[0]?.attempt_id;
+    const attempts = await db().unsafe(
+      `SELECT duration_minutes_snapshot, started_at, expires_at
+       FROM ${schemaName}.exam_attempts WHERE id = $1`,
+      [attemptId],
+    );
+    expect(attempts[0]?.duration_minutes_snapshot).toBe(30);
+    expect(new Date(attempts[0]!.expires_at).getTime() - new Date(attempts[0]!.started_at).getTime()).toBe(30 * 60 * 1000);
+  });
+
+  it("keeps untimed attempts without an artificial expiry", async () => {
+    await db().unsafe(
+      `UPDATE ${schemaName}.exams SET duration_mode = 'untimed', duration_minutes = NULL
+       WHERE school_id = $1 AND id = $2`,
+      [ids.school, ids.exam],
+    );
+    const rows = await callStart(db(), ids.enrollment);
+    const attemptId = rows[0]?.attempt_id;
+    const attempts = await db().unsafe(
+      `SELECT duration_minutes_snapshot, expires_at
+       FROM ${schemaName}.exam_attempts WHERE id = $1`,
+      [attemptId],
+    );
+    expect(attempts[0]).toMatchObject({ duration_minutes_snapshot: null, expires_at: null });
+  });
+
+  it("rejects early expiry and expires a timed attempt at its deadline", async () => {
+    await db().unsafe(
+      `UPDATE ${schemaName}.exams SET duration_minutes = 1
+       WHERE school_id = $1 AND id = $2`,
+      [ids.school, ids.exam],
+    );
+    const rows = await callStart(db(), ids.enrollment);
+    const attemptId = rows[0]?.attempt_id;
+    await expect(
+      db().unsafe(`UPDATE ${schemaName}.exam_attempts SET status = 'expired' WHERE id = $1`, [attemptId]),
+    ).rejects.toThrow(/attempt cannot expire before its deadline/);
+    await db().unsafe('SELECT pg_sleep(1.1)');
+    await db().unsafe(
+      `UPDATE ${schemaName}.exam_attempts SET status = 'expired' WHERE id = $1`,
+      [attemptId],
+    );
+    const attempts = await db().unsafe(
+      `SELECT status, submitted_at FROM ${schemaName}.exam_attempts WHERE id = $1`,
+      [attemptId],
+    );
+    expect(attempts[0]?.status).toBe('expired');
+    expect(attempts[0]?.submitted_at).toBeTruthy();
+  });
   it("rejects attempts when the school is suspended", async () => {
     await db().unsafe(
       `UPDATE ${schemaName}.schools SET status = 'suspended' WHERE id = $1`,
