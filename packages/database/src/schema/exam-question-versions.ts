@@ -45,9 +45,15 @@ export const examQuestionVersions = pgTable(
         examQuestions.id,
       ],
     }).onDelete("restrict"),
-    check("exam_question_versions_number_valid", sql`${table.versionNumber} > 0`),
+    check(
+      "exam_question_versions_number_valid",
+      sql`${table.versionNumber} > 0`,
+    ),
     check("exam_question_versions_marks_valid", sql`${table.marks} > 0`),
-    check("exam_question_versions_order_valid", sql`${table.questionOrder} > 0`),
+    check(
+      "exam_question_versions_order_valid",
+      sql`${table.questionOrder} > 0`,
+    ),
     check(
       "exam_question_versions_type_valid",
       sql`${table.questionType} IN ('multiple_choice', 'true_false')`,
