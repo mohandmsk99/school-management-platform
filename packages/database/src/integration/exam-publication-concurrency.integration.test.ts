@@ -4,7 +4,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 
-describe.skipIf(!databaseUrl)("two-session exam publication concurrency", () => {
+describe.skipIf(!databaseUrl)(
+  "two-session exam publication concurrency",
+  () => {
   const schemaName = `exam_concurrency_${randomUUID().replaceAll("-", "")}`;
   let observer: ReturnType<typeof postgres> | undefined;
   let mutator: ReturnType<typeof postgres> | undefined;
@@ -70,7 +72,9 @@ describe.skipIf(!databaseUrl)("two-session exam publication concurrency", () => 
     for (const connection of [observerDb(), mutatorDb(), publisherDb()]) {
       await connection.unsafe(`SET search_path TO ${schemaName}, public`);
     }
-    await mutatorDb().unsafe("SET application_name = 'exam_concurrency_mutator'");
+    await mutatorDb().unsafe(
+      "SET application_name = 'exam_concurrency_mutator'",
+    );
     await publisherDb().unsafe(
       "SET application_name = 'exam_concurrency_publisher'",
     );
@@ -220,7 +224,9 @@ describe.skipIf(!databaseUrl)("two-session exam publication concurrency", () => 
     }
   });
 
-  it("serializes option insertion before publication and publishes the committed option set", async () => {
+  it(
+    "serializes option insertion before publication and publishes the committed option set",
+    async () => {
     await mutatorDb().unsafe("BEGIN");
     await mutatorDb().unsafe(`
       INSERT INTO exam_question_version_options VALUES
@@ -256,7 +262,9 @@ describe.skipIf(!databaseUrl)("two-session exam publication concurrency", () => 
     expect(rows[0]?.published).toBe(true);
   }, 15000);
 
-  it("rejects an option mutation waiting behind a committed publication", async () => {
+  it(
+    "rejects an option mutation waiting behind a committed publication",
+    async () => {
     await publisherDb().unsafe("BEGIN");
     await publisherDb().unsafe(`
       SELECT publish_question_version(
