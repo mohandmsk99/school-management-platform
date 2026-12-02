@@ -24,6 +24,7 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate --config=drizzle.config.ts",
     "db:migrate": "drizzle-kit migrate --config=drizzle.config.ts",
-    "db:check": "drizzle-kit check --config=drizzle.config.ts"
+    "db:check": "drizzle-kit check --config=drizzle.config.ts",
+    "test:integration": "vitest run src/integration/postgres.integration.test.ts"
   }
 }
