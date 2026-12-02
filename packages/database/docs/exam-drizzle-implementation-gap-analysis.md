@@ -85,18 +85,23 @@ job may skip integration suites because it does not set `TEST_DATABASE_URL`;
 the dedicated integration job is the authoritative execution path for those
 fixtures.
 
-The latest completed workflow before the concurrency fixture was added had:
+Latest CI run: `46835326272`.
 
-- TypeScript, lint, unit tests, and build passing.
-- Formatting failing in five review files.
-- The dedicated PostgreSQL integration job succeeding for the then-existing
-  fixtures, including schedule exclusion.
+- TypeScript, lint, general tests, and build passed.
+- The dedicated PostgreSQL 16 integration job passed all 22 tests across four
+  integration files.
+- The schedule exclusion suite passed all four cases.
+- The two-session publication suite passed both lock-order cases.
+- The remaining quality-job failure is formatting in four files:
+  `exam-publication-concurrency.integration.test.ts`,
+  `exam-schedule-overlap.integration.test.ts`,
+  `exam-schedule-slots.ts`, and `schema.test.ts`.
 
-The first two-session concurrency run failed: both cases timed out because the
-test connections were closed while idle, which also reset their session
-`search_path` and `application_name`. The fixture now disables idle
-disconnection for those dedicated sessions. The rerun must confirm that this
-fix makes the lock-wait assertions pass.
+The first concurrency attempts exposed two fixture problems: raw transaction
+commands did not reliably pin a session, and short idle timeouts could reset
+session settings. The final fixture now uses postgres.js `begin` callbacks to
+pin each transaction and disables idle disconnection for those connections.
+The latest dedicated PostgreSQL run confirms the lock-wait assertions pass.
 
 These fixtures are focused contracts, not proof that the full Drizzle schema
 has been migrated and validated end to end.
