@@ -226,36 +226,52 @@ describe.skipIf(!databaseUrl)(
       }
     });
 
+    const deferred = () => {
+      let resolve!: () => void;
+      const promise = new Promise<void>((done) => {
+        resolve = done;
+      });
+      return { promise, resolve };
+    };
+
     it(
       "serializes option insertion before publication",
       async () => {
-        await mutatorDb().unsafe("BEGIN");
-        await mutatorDb().unsafe(`
-          INSERT INTO exam_question_version_options VALUES
-            (
-              '83000000-0000-4000-8000-000000000001',
-              '82000000-0000-4000-8000-000000000001',
-              'Correct',
-              true
-            ),
-            (
-              '83000000-0000-4000-8000-000000000002',
-              '82000000-0000-4000-8000-000000000001',
-              'Distractor',
-              false
-            )
-        `);
+        const mutationReady = deferred();
+        const allowMutationCommit = deferred();
 
-        await publisherDb().unsafe("BEGIN");
-        const publish = publisherDb().unsafe(`
-          SELECT publish_question_version(
-            '82000000-0000-4000-8000-000000000001'
-          )
-        `);
+        const mutation = mutatorDb().begin(async (tx) => {
+          await tx.unsafe(`
+            INSERT INTO exam_question_version_options VALUES
+              (
+                '83000000-0000-4000-8000-000000000001',
+                '82000000-0000-4000-8000-000000000001',
+                'Correct',
+                true
+              ),
+              (
+                '83000000-0000-4000-8000-000000000002',
+                '82000000-0000-4000-8000-000000000001',
+                'Distractor',
+                false
+              )
+          `);
+          mutationReady.resolve();
+          await allowMutationCommit.promise;
+        });
+
+        await mutationReady.promise;
+        const publish = publisherDb().begin(async (tx) => {
+          await tx.unsafe(`
+            SELECT publish_question_version(
+              '82000000-0000-4000-8000-000000000001'
+            )
+          `);
+        });
+
         await waitForLock("exam_concurrency_publisher");
-        await mutatorDb().unsafe("COMMIT");
-        await publish;
-        await publisherDb().unsafe("COMMIT");
+        allowMutationCommit.resolve();
+        await Promise.all([mutation, publish]);
 
         const rows = await observerDb()`
           SELECT published FROM exam_question_versions
@@ -267,29 +283,37 @@ describe.skipIf(!databaseUrl)(
     );
 
     it(
-      "rejects an option mutation waiting behind a committed publication",
+      "rejects an option mutation after publication",
       async () => {
-        await publisherDb().unsafe("BEGIN");
-        await publisherDb().unsafe(`
-          SELECT publish_question_version(
-            '82000000-0000-4000-8000-000000000002'
-          )
-        `);
+        const publicationReady = deferred();
+        const allowPublicationCommit = deferred();
 
-        await mutatorDb().unsafe("BEGIN");
-        const mutation = mutatorDb().unsafe(`
-          INSERT INTO exam_question_version_options VALUES (
-            '83000000-0000-4000-8000-000000000005',
-            '82000000-0000-4000-8000-000000000002',
-            'Late option',
-            false
-          )
-        `);
+        const publish = publisherDb().begin(async (tx) => {
+          await tx.unsafe(`
+            SELECT publish_question_version(
+              '82000000-0000-4000-8000-000000000002'
+            )
+          `);
+          publicationReady.resolve();
+          await allowPublicationCommit.promise;
+        });
+
+        await publicationReady.promise;
+        const mutation = mutatorDb().begin(async (tx) => {
+          await tx.unsafe(`
+            INSERT INTO exam_question_version_options VALUES (
+              '83000000-0000-4000-8000-000000000005',
+              '82000000-0000-4000-8000-000000000002',
+              'Late option',
+              false
+            )
+          `);
+        });
+
         await waitForLock("exam_concurrency_mutator");
-        await publisherDb().unsafe("COMMIT");
-
+        allowPublicationCommit.resolve();
+        await publish;
         await expect(mutation).rejects.toThrow(/immutable/);
-        await mutatorDb().unsafe("ROLLBACK");
 
         const rows = await observerDb()`
           SELECT count(*)::int AS count
