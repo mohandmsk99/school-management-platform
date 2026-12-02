@@ -86,7 +86,7 @@ describe("database schema baseline", () => {
     expect(fk?.reference().foreignColumns).toHaveLength(3);
   });
 
-  it("keeps student enrollments scoped to their school and academic year", () => {
+  it("scopes enrollments to their school and academic year", () => {
     const enrollmentTable = getTableConfig(schema.studentEnrollments);
     const classroomForeignKey = enrollmentTable.foreignKeys.find(
       (foreignKey) => foreignKey.getName() === "fk_enrollments_classroom",
@@ -97,7 +97,7 @@ describe("database schema baseline", () => {
     expect(reference?.foreignColumns).toHaveLength(3);
   });
 
-  it("binds exam attempts to an exact school/year/classroom/student enrollment", () => {
+  it("binds attempts to the exact enrollment identity", () => {
     const attemptTable = getTableConfig(schema.examAttempts);
     const enrollmentForeignKey = attemptTable.foreignKeys.find(
       (item) => item.getName() === "fk_exam_attempts_enrollment_identity",
@@ -126,7 +126,7 @@ describe("database schema baseline", () => {
     expect(reference?.foreignColumns).toHaveLength(4);
   });
 
-  it("snapshots the exact version options and presentation order per attempt", () => {
+  it("snapshots version options per attempt", () => {
     const table = getTableConfig(schema.examAttemptQuestionOptions);
     const questionForeignKey = table.foreignKeys.find(
       (item) =>
@@ -144,17 +144,21 @@ describe("database schema baseline", () => {
     expect(versionOptionForeignKey?.reference().foreignColumns).toHaveLength(4);
   });
 
-  it("binds each answer to an option actually presented in that attempt", () => {
+  it("binds answers to options presented in the attempt", () => {
     const table = getTableConfig(schema.studentAnswers);
     const presentedOptionForeignKey = table.foreignKeys.find(
       (item) => item.getName() === "fk_student_answers_presented_option",
     );
 
-    expect(presentedOptionForeignKey?.reference().columns).toHaveLength(7);
-    expect(presentedOptionForeignKey?.reference().foreignColumns).toHaveLength(7);
+    expect(
+      presentedOptionForeignKey?.reference().columns,
+    ).toHaveLength(7);
+    expect(
+      presentedOptionForeignKey?.reference().foreignColumns,
+    ).toHaveLength(7);
   });
 
-  it("ties a fixed exam schedule to its own teacher assignment and classroom", () => {
+  it("ties schedule slots to the assignment and classroom", () => {
     const table = getTableConfig(schema.examScheduleSlots);
     const examAssignmentForeignKey = table.foreignKeys.find(
       (item) =>
@@ -166,9 +170,13 @@ describe("database schema baseline", () => {
     );
 
     expect(examAssignmentForeignKey?.reference().columns).toHaveLength(3);
-    expect(examAssignmentForeignKey?.reference().foreignColumns).toHaveLength(3);
+    expect(
+      examAssignmentForeignKey?.reference().foreignColumns,
+    ).toHaveLength(3);
     expect(classroomAssignmentForeignKey?.reference().columns).toHaveLength(4);
-    expect(classroomAssignmentForeignKey?.reference().foreignColumns).toHaveLength(4);
+    expect(
+      classroomAssignmentForeignKey?.reference().foreignColumns,
+    ).toHaveLength(4);
     expect(table.checks.map((item) => item.name)).toContain(
       "exam_schedule_slots_interval_valid",
     );
@@ -189,7 +197,7 @@ describe("database schema baseline", () => {
     );
   });
 
-  it("models finite/unlimited attempts and the approved scoring policies", () => {
+  it("models attempt limits and approved scoring policies", () => {
     const table = getTableConfig(schema.examSettings);
     const columns = new Map(
       table.columns.map((column) => [column.name, column]),
@@ -228,7 +236,7 @@ describe("database schema baseline", () => {
     );
   });
 
-  it("preserves school membership integrity without cascading session history", () => {
+  it("preserves session history when membership is deleted", () => {
     const table = getTableConfig(schema.userSessions);
     const membershipForeignKey = table.foreignKeys.find(
       (item) => item.getName() === "fk_user_sessions_school_member",
