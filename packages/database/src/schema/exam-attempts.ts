@@ -25,6 +25,7 @@ export const examAttempts = pgTable(
     studentMemberId: uuid("student_member_id").notNull(),
     enrollmentId: uuid("enrollment_id").notNull(),
     attemptNumber: integer("attempt_number").notNull(),
+    totalMarksSnapshot: numeric("total_marks_snapshot").notNull(),
     status: varchar("status").notNull().default("in_progress"),
     startedAt: timestamp("started_at", { withTimezone: true })
       .notNull()
@@ -63,7 +64,15 @@ export const examAttempts = pgTable(
     }).onDelete("restrict"),
     check(
       "exam_attempts_marks_valid",
-      sql`${table.earnedMarks} IS NULL OR ${table.earnedMarks} >= 0`,
+      sql`${table.earnedMarks} IS NULL OR (${table.earnedMarks} >= 0 AND ${table.earnedMarks} <= ${table.totalMarksSnapshot})`,
+    ),
+    check(
+      "exam_attempts_total_marks_snapshot_valid",
+      sql`${table.totalMarksSnapshot} > 0`,
+    ),
+    check(
+      "exam_attempts_graded_marks_consistent",
+      sql`(${table.status} = 'graded' AND ${table.earnedMarks} IS NOT NULL) OR (${table.status} <> 'graded' AND ${table.earnedMarks} IS NULL)`,
     ),
     check("exam_attempts_number_valid", sql`${table.attemptNumber} > 0`),
     check(
@@ -72,7 +81,7 @@ export const examAttempts = pgTable(
     ),
     check(
       "exam_attempts_submission_valid",
-      sql`(${table.status} = 'in_progress' AND ${table.submittedAt} IS NULL) OR (${table.status} IN ('submitted', 'graded', 'expired', 'disconnected_submitted') AND ${table.submittedAt} IS NOT NULL) OR ${table.status} = 'cancelled'`,
+      sql`(${table.status} = 'in_progress' AND ${table.submittedAt} IS NULL) OR (${table.status} IN ('submitted', 'graded', 'expired', 'disconnected_submitted') AND ${table.submittedAt} IS NOT NULL) OR (${table.status} = 'cancelled' AND ${table.submittedAt} IS NULL)`,
     ),
     uniqueIndex("uq_exam_attempts_school_id").on(table.schoolId, table.id),
     uniqueIndex("uq_exam_attempts_number").on(
