@@ -9,8 +9,9 @@
 -- Confirm this product rule before producing a production migration.
 --
 -- Lock order for start_exam_attempt:
---   exam -> teacher assignment -> enrollment -> student/teacher membership
---   -> exam settings -> per-student advisory quota lock.
+--   school -> exam -> teacher assignment -> enrollment
+--   -> student/teacher membership -> schedule slot -> exam settings
+--   -> per-student advisory quota lock.
 -- Schedule-slot writers lock the parent exam before changing a slot.
 
 CREATE OR REPLACE FUNCTION app_private.guard_exam_attempt_transition()
@@ -205,6 +206,7 @@ LANGUAGE plpgsql
 SET search_path = pg_catalog
 AS $$
 DECLARE
+  v_school_status text;
   v_exam public.exams%ROWTYPE;
   v_assignment public.teacher_assignments%ROWTYPE;
   v_enrollment public.student_enrollments%ROWTYPE;
@@ -217,6 +219,16 @@ DECLARE
   v_next_attempt_number integer;
   v_attempt_id uuid;
 BEGIN
+  SELECT status
+  INTO v_school_status
+  FROM public.schools
+  WHERE id = p_school_id
+  FOR SHARE;
+
+  IF NOT FOUND OR v_school_status <> 'active' THEN
+    RAISE EXCEPTION 'school is not active';
+  END IF;
+
   SELECT *
   INTO v_exam
   FROM public.exams
