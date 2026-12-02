@@ -182,7 +182,10 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
     `);
 
     const candidateSql = await readFile(
-      new URL("../../sql/phase-54-49-exam-attempt-lifecycle.sql", import.meta.url),
+      new URL(
+        "../../sql/phase-54-49-exam-attempt-lifecycle.sql",
+        import.meta.url,
+      ),
       "utf8",
     );
     const scopedSql = candidateSql
@@ -202,7 +205,14 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
     );
     await db().unsafe(
       `INSERT INTO ${schemaName}.teacher_assignments
-        (id, school_id, academic_year_id, classroom_id, teacher_member_id, status)
+        (
+          id,
+          school_id,
+          academic_year_id,
+          classroom_id,
+          teacher_member_id,
+          status
+        )
        VALUES ($1, $2, $3, $4, $5, 'active')`,
       [ids.assignment, ids.school, ids.year, ids.classroom, ids.teacher],
     );
@@ -248,12 +258,16 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
     }
     if (client) {
       await client.unsafe(`DROP SCHEMA IF EXISTS ${schemaName} CASCADE`);
-      await client.unsafe(`DROP SCHEMA IF EXISTS ${schemaName}_private CASCADE`);
+      await client.unsafe(
+        `DROP SCHEMA IF EXISTS ${schemaName}_private CASCADE`,
+      );
       await client.end({ timeout: 5 });
     }
   });
 
-  it("creates an attempt from an active enrollment and snapshots total marks", async () => {
+  it(
+    "creates an attempt from an active enrollment and snapshots total marks",
+    async () => {
     const rows = await callStart(db(), ids.enrollment);
     const attemptId = rows[0]?.attempt_id;
     const attempts = await db().unsafe(
@@ -261,12 +275,13 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
        FROM ${schemaName}.exam_attempts WHERE id = $1`,
       [attemptId],
     );
-    expect(attempts[0]).toMatchObject({
+      expect(attempts[0]).toMatchObject({
       status: "in_progress",
       attempt_number: 1,
-      total_marks_snapshot: "20",
-    });
-  });
+        total_marks_snapshot: "20",
+      });
+    },
+  );
 
   it("rejects an inactive enrollment", async () => {
     const inactiveEnrollment = "96000000-0000-4000-8000-000000000002";
