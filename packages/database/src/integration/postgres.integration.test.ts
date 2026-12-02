@@ -122,6 +122,7 @@ describe.skipIf(!databaseUrl)(
           exam_id uuid NOT NULL,
           question_version_id uuid NOT NULL,
           UNIQUE (school_id, attempt_id, id),
+          UNIQUE (school_id, attempt_id, id, question_version_id),
           FOREIGN KEY (school_id, attempt_id, exam_id)
             REFERENCES exam_attempts (school_id, id, exam_id),
           FOREIGN KEY (school_id, question_version_id)
@@ -136,8 +137,11 @@ describe.skipIf(!databaseUrl)(
           question_version_id uuid NOT NULL,
           selected_option_id uuid NOT NULL,
           UNIQUE (school_id, attempt_id, attempt_question_id),
-          FOREIGN KEY (school_id, attempt_id, attempt_question_id)
-            REFERENCES exam_attempt_questions (school_id, attempt_id, id),
+          FOREIGN KEY (
+            school_id, attempt_id, attempt_question_id, question_version_id
+          ) REFERENCES exam_attempt_questions (
+            school_id, attempt_id, id, question_version_id
+          ),
           FOREIGN KEY (school_id, question_version_id, selected_option_id)
             REFERENCES exam_question_version_options (
               school_id, question_version_id, id
@@ -369,6 +373,48 @@ describe.skipIf(!databaseUrl)(
               '60000000-0000-4000-8000-000000000002'
             )
           `,
+        ),
+      ).rejects.toThrow();
+    });
+
+    it("rejects an answer version that differs from the version presented in the attempt", async () => {
+      await expect(
+        getClient().begin(
+          (transaction) =>
+            transaction`
+              INSERT INTO student_answers (
+                id, school_id, attempt_id, attempt_question_id,
+                question_version_id, selected_option_id
+              ) VALUES (
+                'd0000000-0000-4000-8000-000000000005',
+                '20000000-0000-4000-8000-000000000001',
+                '80000000-0000-4000-8000-000000000001',
+                'c0000000-0000-4000-8000-000000000001',
+                'a0000000-0000-4000-8000-000000000002',
+                'b0000000-0000-4000-8000-000000000002'
+              )
+            `,
+        ),
+      ).rejects.toThrow();
+    });
+
+    it("rejects an answer that crosses the school boundary", async () => {
+      await expect(
+        getClient().begin(
+          (transaction) =>
+            transaction`
+              INSERT INTO student_answers (
+                id, school_id, attempt_id, attempt_question_id,
+                question_version_id, selected_option_id
+              ) VALUES (
+                'd0000000-0000-4000-8000-000000000006',
+                'f0000000-0000-4000-8000-000000000001',
+                '80000000-0000-4000-8000-000000000001',
+                'c0000000-0000-4000-8000-000000000001',
+                'a0000000-0000-4000-8000-000000000001',
+                'b0000000-0000-4000-8000-000000000001'
+              )
+            `,
         ),
       ).rejects.toThrow();
     });
