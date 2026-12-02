@@ -384,6 +384,19 @@ BEGIN
     )
   );
 
+  -- The attempt clock starts only after all blocking locks have been acquired.
+  -- Recheck time windows now so lock waits cannot start an already-closed exam.
+  v_now := clock_timestamp();
+  IF (v_exam.available_from IS NOT NULL AND v_now < v_exam.available_from)
+    OR (v_exam.available_until IS NOT NULL AND v_now >= v_exam.available_until) THEN
+    RAISE EXCEPTION 'exam is outside its availability window';
+  END IF;
+  IF FOUND AND NOT (
+    v_schedule.starts_at <= v_now AND v_now < v_schedule.ends_at
+  ) THEN
+    RAISE EXCEPTION 'exam is outside its fixed classroom schedule slot';
+  END IF;
+
   SELECT count(*), COALESCE(max(attempt_number), 0) + 1
   INTO v_attempt_count, v_next_attempt_number
   FROM public.exam_attempts
