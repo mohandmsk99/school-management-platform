@@ -132,7 +132,27 @@ standalone autocommit call would create an attempt without its presentation
 snapshot. The fixture remains a focused SQL contract, not a full migration
 rehearsal.
 
-## 6. PostgreSQL test evidence and limitations
+## 6. Trusted-role privilege design
+
+A candidate role/operation matrix is documented at
+`packages/database/docs/exam-attempt-privilege-matrix.md`. It separates the API
+runtime, exam worker, Telegram worker, school-membership executor, lifecycle
+function owner, audit writer, and migration owner. It explicitly denies direct
+attempt lifecycle writes to application roles and replaces the generic
+`transition_exam_attempt` exposure with narrow operation-specific entry points.
+
+This is design documentation only. It does not create roles or grants. The
+actual Development and Production role memberships, ownership, grants, default
+privileges, RLS state, and function owners must be re-inventoried before any
+privilege SQL is proposed. The current `AuthorizationContext.permissions`
+helper is only a basic in-process predicate and is not evidence of a trusted
+authorization boundary by itself.
+
+Audit writes must be transactionally coupled to lifecycle mutations. The
+current `audit_logs` mapping does not yet prove the append-only sequence/hash
+contract, actor context, or failure atomicity; that integration remains open.
+
+## 7. PostgreSQL test evidence and limitations
 
 The CI workflow has a dedicated PostgreSQL 16 service job. The general quality
 job may skip integration suites because it does not set `TEST_DATABASE_URL`;
@@ -160,7 +180,7 @@ PostgreSQL lock wait before releasing the first transaction.
 These fixtures are focused contracts, not proof that the full Drizzle schema
 has been migrated and validated end to end.
 
-## 7. Safe implementation gates
+## 8. Safe implementation gates
 
 ### Gate A — source mapping
 
@@ -189,7 +209,7 @@ has been migrated and validated end to end.
 - Obtain explicit execution approval before any shared Neon change. Production
   remains out of scope for direct experimentation.
 
-## 8. Safety status
+## 9. Safety status
 
 - Changes in this phase are confined to the review branch and disposable CI
   fixtures.
@@ -199,6 +219,6 @@ has been migrated and validated end to end.
 - No merge or deployment performed.
 - PR #4 remains Draft.
 
-Next implementation unit: complete the trusted-role privilege matrix, audit
-integration, and API transaction-boundary contract, then rehearse the candidate
-migration only on disposable PostgreSQL before any shared-database proposal.
+Next implementation unit: implement the narrow lifecycle entry points and
+transactional audit integration against disposable PostgreSQL, then complete a
+full migration rehearsal before any shared-database proposal.
