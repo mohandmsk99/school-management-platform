@@ -89,7 +89,7 @@ describe.skipIf(!databaseUrl)("disposable classroom exam schedule exclusion", ()
         );
     `);
 
-    const rows = await db()\`SELECT count(*)::int AS count FROM exam_schedule_slots\`;
+    const rows = await db()`SELECT count(*)::int AS count FROM exam_schedule_slots`;
     expect(rows[0]?.count).toBe(3);
   });
 
@@ -114,7 +114,7 @@ describe.skipIf(!databaseUrl)("disposable classroom exam schedule exclusion", ()
         );
     `);
 
-    const rows = await db()\`SELECT count(*)::int AS count FROM exam_schedule_slots\`;
+    const rows = await db()`SELECT count(*)::int AS count FROM exam_schedule_slots`;
     expect(rows[0]?.count).toBe(5);
   });
 
