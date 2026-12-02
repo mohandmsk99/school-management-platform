@@ -1,123 +1,95 @@
 # Exam Drizzle Implementation Gap Analysis
 
-Status: review-branch schema implementation in progress. Drizzle mappings and structural tests have changed on this branch; no migration has been generated or executed, and no Neon branch has changed.
+Status: review-branch implementation in progress. Drizzle mappings and disposable PostgreSQL fixtures have been added on this branch. No migration has been generated or executed, and neither Neon branch has changed.
 
-Review ref: `review/phase-54-49-exam-answer-reconciliation`
-Reviewed head before this documentation update: `f7700366edf7579906b105eaa7a86096371e2dee`.
+Review ref: `review/phase-54-49-exam-answer-reconciliation`.
 
-## 1. Scope inspected
+## 1. Scope
 
-- `exam-questions.ts`, `question-options.ts`, `exam-attempts.ts`, `student-answers.ts`
-- `student-enrollments.ts`, `teacher-assignments.ts`, `classrooms.ts`, `academic-years.ts`
-- `schema/index.ts`
-- Existing versioning/enrollment decisions and PostgreSQL integration fixtures.
+Reviewed the exam, question-version, option-snapshot, attempt, answer, enrollment, teacher-assignment, and fixed-schedule mappings; schema assertions; and PostgreSQL integration fixtures.
 
-This is a code-level mapping review, not a live-schema comparison. The live Development and Production differences are documented separately. Neither branch is an approved migration baseline.
+This is a code-level review. The live Development and Production differences remain documented separately, and neither live branch is treated as an approved migration baseline.
 
-## 2. Confirmed current Drizzle gaps
+## 2. Current review-branch mapping
 
-| Area | Current Drizzle declaration | Required target |
-| --- | --- | --- |
-| Logical question | `exam_questions` stores `question_text`, `question_type`, `marks`, and `question_order` directly. | Keep the logical slot stable; move content/type/marks/order into immutable version rows. |
-| Question options | `question_options.question_id` points to the logical question. | Version options must belong to one exact `exam_question_version`; retain the legacy table only during a deliberate compatibility transition. |
-| Version tables | No mappings for `exam_question_versions` or `exam_question_version_options`. | Add both mappings, composite candidate keys, lifecycle fields, and immutability enforcement in reviewed SQL. |
-| Attempt presentation | No `exam_attempt_questions` mapping. | Snapshot the exact question version and presentation order shown to each attempt. |
-| Answers | `student_answers` points to `question_id` and `selected_option_id`; `exam_id` is stored redundantly. | Bind each answer to an exact `attempt_question`; selected option must belong to that presented version. No free-text answer path in the first release. |
-| Attempt identity | Attempt FK points to `school_members(school_id,id)`. | Bind to the exact enrollment, preserving school, academic year, classroom, and student member identity. |
-| Enrollment candidate keys | `student_enrollments` currently has unique `(school_id,id)` and `(school_id,academic_year_id,id)`, but no declared unique key covering `(school_id,academic_year_id,classroom_id,member_id,id)`. | Add a matching candidate key (or a smaller precisely justified key) before a composite attempt FK can prove all dimensions. |
-| Enrollment status | Enrollment status is active/completed/withdrawn. | FK proves identity; a transactionally safe service check and/or reviewed database guard must verify active eligibility when starting an attempt. Status can change after the attempt starts, so historical attempts must remain valid. |
-| Attempt states | CHECK allows only in_progress/submitted/graded/cancelled. | Include expired and disconnected_submitted, and define consistent timestamps, grading, and legal transitions for all six states. |
-| Settings/scoring | Attempt settings lack the complete approved attempt-mode/scoring contract. | Implement finite/unlimited limits and highest/latest/average; serialize attempt creation and lock scoring policy after the first attempt. |
-| Scheduling | No fixed classroom interval reservation mapping. | Add a concurrency-safe non-overlap rule for fixed-time exams in the same classroom; availability window remains a separate concept. |
+The current Drizzle mapping includes:
 
-## 3. Enrollment-key conclusion
+- `student_enrollments` candidate key on `(school_id, academic_year_id, classroom_id, member_id, id)`.
+- Stable logical `exam_questions` slots, with content/type/marks/order held in `exam_question_versions`.
+- `exam_question_version_options` attached to one exact question version.
+- `exam_attempt_questions` and `exam_attempt_question_options` to snapshot the exact versions and option presentation shown to an attempt.
+- `exam_attempts` bound to the exact enrollment identity and carrying the six approved statuses.
+- `student_answers` constrained to an option snapshot actually presented in that attempt.
+- `exam_settings` for finite/unlimited attempts and highest/latest/average scoring, defaulting to latest.
+- `exam_schedule_slots` tied by composite foreign keys to the exam's teacher assignment and the classroom/year represented by that assignment.
 
-The current declarations already establish:
+The legacy `question_options` mapping remains temporarily present pending a deliberate compatibility/removal decision.
 
-- `classrooms`: unique `(school_id, academic_year_id, id)`.
-- `student_enrollments`: unique `(school_id, academic_year_id, id)`, and unique `(school_id, id)`.
-- `student_enrollments`: direct FKs to the same-school academic year, classroom in that year, and school membership.
+## 3. Database invariants still requiring reviewed SQL or transaction protocols
 
-However, the current enrollment declaration does not expose a single composite unique key that lets an attempt FK assert that its enrollment is simultaneously the expected school, academic year, classroom, and student member. The target should add a candidate key on `(school_id, academic_year_id, classroom_id, member_id, id)`; the attempt should carry those identity columns and reference that exact key. This is intentionally redundant denormalization for referential proof, not a substitute for checking mutable enrollment status.
+- Exactly one correct option per published question version.
+- At least two options for multiple-choice and exactly two for true/false.
+- Immutability of published versions and options.
+- A consistent lock order between publication and option mutation.
+- Active-enrollment eligibility when starting an attempt.
+- Serialization of finite attempt limits and locking scoring policy after the first attempt.
+- Legal attempt-state transitions and finalization semantics.
+- Non-overlapping fixed classroom exam intervals.
 
-Teacher assignments are not the student eligibility authority for attempts. They are relevant to exam authoring/authorization, not to proving which student enrollment owns an attempt.
+The publication fixture tests the first three invariants and uses the logical-question lock as the serialization point. It remains a test-only contract, not production trigger SQL.
 
-## 4. Versioned target mapping sequence
+## 4. Fixed classroom schedule overlap
 
-Implement in this dependency order on the review branch only:
+Candidate SQL is stored at:
 
-1. Add the enrollment candidate key without weakening existing constraints.
-2. Refactor `exam_questions` into a logical slot with stable identity and exam relationship.
-3. Add `exam_question_versions` with version number, question text/type/marks/order, publication state/timestamps, and composite uniqueness.
-4. Add `exam_question_version_options` referencing one exact version; preserve option order and correct-answer metadata.
-5. Add `exam_attempts` enrollment identity columns and approved status semantics; keep exam identity provable through composite keys.
-6. Add `exam_attempt_questions` to snapshot exact version and presentation order for each attempt.
-7. Refactor `student_answers` to reference the exact attempt-question and version option; enforce one answer per presented question.
-8. Add relations/exports and update schema-level tests.
-9. Only after mapping and SQL-object design are coherent, author a candidate migration for disposable PostgreSQL. Do not generate or execute a migration against Neon.
+`packages/database/sql/phase-54-49-exam-schedule-overlap.sql`.
 
-## 5. Database invariants not expressible by simple Drizzle declarations alone
+It enables `btree_gist` and adds a GiST exclusion constraint over school, academic year, classroom, and the half-open interval `tstzrange(starts_at, ends_at, '[)')`. This rejects true overlaps while allowing adjacent slots where one ends exactly as the next begins. The existing positive-duration CHECK remains necessary.
 
-Reviewed SQL and/or transaction protocols will still be required for:
+The disposable fixture is `src/integration/exam-schedule-overlap.integration.test.ts`. It covers overlap rejection, adjacent intervals, different classrooms, different schools, and invalid intervals. The fixture creates a temporary table using the same exclusion expression; it does not apply the candidate ALTER TABLE statement to the real schema.
 
-- exactly one correct option per published question version;
-- at least two options for MCQ and exactly two for true/false;
-- immutable published versions and options;
-- consistent lock order between publication and option mutation;
-- attempt-start eligibility against current enrollment status;
-- serialization of finite attempt limits and scoring-policy lock;
-- non-overlapping fixed classroom exam intervals;
-- legal attempt state transitions and finalization semantics.
+Before any migration proposal, confirm that the target PostgreSQL environment supports `btree_gist` and that the migration role is allowed to create or use the extension. No assumption is made about Neon extension privileges.
 
-The existing PostgreSQL fixtures test portions of the intended contract, but they are test-only structures. They do not prove that the current Drizzle schema or either live Neon branch implements these invariants.
+## 5. PostgreSQL test evidence and limitations
+
+The CI workflow has a dedicated PostgreSQL 16 service job. The general quality job may skip integration suites because it does not set `TEST_DATABASE_URL`; the dedicated integration job is the authoritative execution path for those fixtures.
+
+The most recent completed workflow before the latest schedule-test additions had:
+- TypeScript, lint, unit tests, and build passing.
+- Formatting failing in five review files.
+- The dedicated PostgreSQL integration job succeeding.
+
+The publication fixture and existing answer-integrity fixture were executed in that dedicated job. The new schedule-exclusion fixture was added after that run and still requires a fresh CI result. Two-session concurrency tests have not yet been completed.
+
+These fixtures are focused contracts, not proof that the full Drizzle schema has been migrated and validated end to end.
 
 ## 6. Safe implementation gates
 
-### Gate A — Drizzle mapping
+### Gate A — source mapping
 
-- Implement the target tables and composite keys on the review branch only.
-- Keep schema exports, inferred types, relations, and structural tests in sync.
-- Avoid executable migration generation until the source mapping and reviewed SQL objects agree.
+- Keep schema exports, inferred types, composite keys, and structural tests in sync.
+- Preserve the legacy mapping until compatibility and data-transition requirements are resolved.
+- Do not generate a shared-database migration from an incomplete source mapping.
 
 ### Gate B — disposable PostgreSQL
 
-- Use the existing PostgreSQL 16 CI service and a separate disposable schema/database.
-- Apply candidate SQL only to that disposable target.
-- Test positive/negative FK cases, publication invariants, rollback, and two-connection concurrency.
-- Prove lock waiting/order deterministically (for example via PostgreSQL lock/activity inspection), not with timing-only sleeps.
+- Apply candidate SQL only to a disposable PostgreSQL database.
+- Validate the complete schema and all SQL objects, not only isolated fixture tables.
+- Test positive and negative FK cases, publication invariants, rollback, schedule exclusion, and deterministic two-session concurrency.
+- Prove lock waiting/order using PostgreSQL activity/lock inspection rather than timing-only sleeps.
 
 ### Gate C — shared database safety
 
-- Re-inspect both live branch schemas, grants, RLS, triggers, functions, views, and consumers before proposing convergence.
-- Re-check row counts and data shape; previous zero-row observations are historical and must not be treated as current proof.
-- Prepare separate Development and Production plans, data preservation steps, and rollback limitations.
+- Re-inspect both live branches' schemas, grants, RLS, triggers, functions, views, consumers, row counts, and data shape before proposing convergence.
+- Prepare separate Development and Production migration plans, preservation steps, and rollback limitations.
 - Obtain explicit execution approval before any shared Neon change. Production remains out of scope for direct experimentation.
 
-## 8. Review-branch implementation progress
+## 7. Safety status
 
-The first source-mapping slice has now been implemented on this review branch:
-
-- `student_enrollments` has a unique candidate key on `(school_id, academic_year_id, classroom_id, member_id, id)`.
-- `exam_questions` is now represented as a stable logical slot.
-- Added Drizzle mappings for `exam_question_versions` and `exam_question_version_options`.
-- Added `exam_attempt_questions` to bind an attempt to the exact question version presented.
-- Added `exam_attempt_question_options` to snapshot the exact options and their presentation order for each attempt-question.
-- `exam_attempts` now carries school/year/classroom/student/enrollment identity and includes all six approved statuses.
-- `student_answers` now references an option snapshot actually presented in that attempt, which itself is constrained to the exact question version.
-- `exams` now distinguishes timed and untimed duration with a paired CHECK contract.
-- `exam_settings` now models finite/unlimited attempt limits and highest/latest/average scoring (default latest).
-- Added `exam_schedule_slots` with exact exam-to-teacher-assignment and teacher-assignment-to-classroom composite references, plus a valid interval check. Separate unique candidate keys support these references.
-- Added structural schema assertions for these composite relationships.
-
-This is an implementation slice, not a completed exam schema. The legacy `question_options` mapping remains temporarily present pending an explicit compatibility/removal decision. Attempt-state transition enforcement, scoring-policy lock after first attempt, question publication SQL/immutability, active-enrollment eligibility, and exclusion-based schedule overlap prevention are not yet implemented in reviewed migration SQL. The schedule table is only the relational mapping; it does not itself prevent overlapping intervals.
-
-The source mapping currently contains five new exam tables in addition to the pre-existing tables. The PostgreSQL integration fixtures still represent test-only target behavior. The new Drizzle mapping has not yet been proven by a generated migration or a clean disposable-database application. Do not infer migration readiness from TypeScript or structural tests alone.
-
-## 9. Safety status
-
-- Drizzle schema mappings, structural tests, and documentation changed on the review branch only.
+- Changes in this phase are confined to the review branch and disposable CI fixtures.
 - No migration generated or executed.
-- No Neon SQL, DDL, DML, grants, RLS, triggers, functions, roles, or data changed.
+- No Neon SQL, DDL, DML, grants, RLS, triggers, functions, roles, settings, or data changed.
 - No merge or deployment performed.
+- PR #4 remains Draft.
 
-Next implementation unit: run the full CI against this review branch, then implement and test reviewed SQL invariants (including a PostgreSQL exclusion constraint for classroom schedule overlap) on disposable PostgreSQL. Follow with the two-session concurrency suite.
+Next implementation unit: obtain fresh CI evidence for the schedule exclusion fixture, then build deterministic two-session concurrency coverage and complete the reviewed SQL for attempt transitions, eligibility, and scoring-policy locking.
