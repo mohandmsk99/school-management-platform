@@ -144,8 +144,22 @@ describe.skipIf(!databaseUrl)("disposable exam publication contract", () => {
         option_count integer;
         correct_count integer;
       BEGIN
-        SELECT question_id, question_type, published
-        INTO target_question_id, target_type, already_published
+        SELECT question_id
+        INTO target_question_id
+        FROM pg_temp.exam_question_versions
+        WHERE id = target_version_id;
+
+        IF NOT FOUND THEN
+          RAISE EXCEPTION 'question version does not exist';
+        END IF;
+
+        PERFORM 1
+        FROM pg_temp.exam_questions
+        WHERE id = target_question_id
+        FOR UPDATE;
+
+        SELECT question_type, published
+        INTO target_type, already_published
         FROM pg_temp.exam_question_versions
         WHERE id = target_version_id
         FOR UPDATE;
@@ -157,11 +171,6 @@ describe.skipIf(!databaseUrl)("disposable exam publication contract", () => {
         IF already_published THEN
           RAISE EXCEPTION 'question version is already published';
         END IF;
-
-        PERFORM 1
-        FROM pg_temp.exam_questions
-        WHERE id = target_question_id
-        FOR UPDATE;
 
         SELECT count(*), count(*) FILTER (WHERE is_correct)
         INTO option_count, correct_count
