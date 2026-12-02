@@ -10,8 +10,7 @@ import {
   numeric,
   boolean,
 } from "drizzle-orm/pg-core";
-import { examAttemptQuestions } from "./exam-attempt-questions.js";
-import { examQuestionVersionOptions } from "./exam-question-version-options.js";
+import { examAttemptQuestionOptions } from "./exam-attempt-question-options.js";
 
 export const studentAnswers = pgTable(
   "student_answers",
@@ -23,7 +22,7 @@ export const studentAnswers = pgTable(
     questionId: uuid("question_id").notNull(),
     questionVersionId: uuid("question_version_id").notNull(),
     attemptQuestionId: uuid("attempt_question_id").notNull(),
-    selectedOptionId: uuid("selected_option_id").notNull(),
+    attemptQuestionOptionId: uuid("attempt_question_option_id").notNull(),
     isCorrect: boolean("is_correct"),
     awardedMarks: numeric("awarded_marks"),
     answeredAt: timestamp("answered_at", { withTimezone: true })
@@ -38,7 +37,7 @@ export const studentAnswers = pgTable(
   },
   (table) => [
     foreignKey({
-      name: "fk_student_answers_presented_question",
+      name: "fk_student_answers_presented_option",
       columns: [
         table.schoolId,
         table.attemptId,
@@ -46,29 +45,16 @@ export const studentAnswers = pgTable(
         table.questionId,
         table.questionVersionId,
         table.attemptQuestionId,
+        table.attemptQuestionOptionId,
       ],
       foreignColumns: [
-        examAttemptQuestions.schoolId,
-        examAttemptQuestions.attemptId,
-        examAttemptQuestions.examId,
-        examAttemptQuestions.questionId,
-        examAttemptQuestions.questionVersionId,
-        examAttemptQuestions.id,
-      ],
-    }).onDelete("restrict"),
-    foreignKey({
-      name: "fk_student_answers_version_option",
-      columns: [
-        table.schoolId,
-        table.questionId,
-        table.questionVersionId,
-        table.selectedOptionId,
-      ],
-      foreignColumns: [
-        examQuestionVersionOptions.schoolId,
-        examQuestionVersionOptions.questionId,
-        examQuestionVersionOptions.questionVersionId,
-        examQuestionVersionOptions.id,
+        examAttemptQuestionOptions.schoolId,
+        examAttemptQuestionOptions.attemptId,
+        examAttemptQuestionOptions.examId,
+        examAttemptQuestionOptions.questionId,
+        examAttemptQuestionOptions.questionVersionId,
+        examAttemptQuestionOptions.attemptQuestionId,
+        examAttemptQuestionOptions.id,
       ],
     }).onDelete("restrict"),
     check(
