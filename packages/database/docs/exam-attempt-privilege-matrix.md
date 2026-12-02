@@ -26,6 +26,7 @@ These are logical target principals. Their existence and exact Neon role
 attributes must be verified during the separate live-role inventory; this
 document does not assume they already exist.
 
+<!-- prettier-ignore -->
 | Principal | Purpose | Exam lifecycle authority |
 | --- | --- | --- |
 | `neondb_owner` | Schema/migration owner | No routine runtime access; used only for reviewed migrations |
@@ -42,6 +43,7 @@ privilege intersection and prove that it cannot exceed this matrix.
 
 ## 3. Operation matrix
 
+<!-- prettier-ignore -->
 | Operation | Permitted entry point | Required authorization | Direct table privilege |
 | --- | --- | --- | --- |
 | Start attempt | `start_exam_attempt` | Active school, published exam, valid availability/schedule, active teacher assignment, active student membership/role, exact active enrollment, quota check | No app INSERT |
