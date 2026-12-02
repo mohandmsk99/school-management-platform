@@ -363,18 +363,6 @@ BEGIN
     RAISE EXCEPTION 'exam settings are missing';
   END IF;
 
-  IF v_exam.duration_mode = 'timed' THEN
-    IF v_exam.duration_minutes IS NULL OR v_exam.duration_minutes NOT BETWEEN 1 AND 600 THEN
-      RAISE EXCEPTION 'timed exam duration is invalid';
-    END IF;
-    v_duration_minutes_snapshot := v_exam.duration_minutes;
-    v_expires_at := v_now + make_interval(mins => v_duration_minutes_snapshot);
-  ELSIF v_exam.duration_mode = 'untimed' AND v_exam.duration_minutes IS NULL THEN
-    v_duration_minutes_snapshot := NULL;
-    v_expires_at := NULL;
-  ELSE
-    RAISE EXCEPTION 'exam duration configuration is invalid';
-  END IF;
 
   -- Serialize quota checks for this exact school/exam/student tuple.
   -- Hash collisions only serialize unrelated students; they cannot bypass quota.
@@ -393,7 +381,7 @@ BEGIN
     OR (v_exam.available_until IS NOT NULL AND v_now >= v_exam.available_until) THEN
     RAISE EXCEPTION 'exam is outside its availability window';
   END IF;
-  IF FOUND AND NOT (
+  IF v_has_schedule AND NOT (
     v_schedule.starts_at <= v_now AND v_now < v_schedule.ends_at
   ) THEN
     RAISE EXCEPTION 'exam is outside its fixed classroom schedule slot';
@@ -409,6 +397,19 @@ BEGIN
   IF v_settings.attempt_limit_mode = 'finite'
     AND v_attempt_count >= v_settings.max_attempts THEN
     RAISE EXCEPTION 'exam attempt limit has been reached';
+  END IF;
+
+  IF v_exam.duration_mode = 'timed' THEN
+    IF v_exam.duration_minutes IS NULL OR v_exam.duration_minutes NOT BETWEEN 1 AND 600 THEN
+      RAISE EXCEPTION 'timed exam duration is invalid';
+    END IF;
+    v_duration_minutes_snapshot := v_exam.duration_minutes;
+    v_expires_at := v_now + make_interval(mins => v_duration_minutes_snapshot);
+  ELSIF v_exam.duration_mode = 'untimed' AND v_exam.duration_minutes IS NULL THEN
+    v_duration_minutes_snapshot := NULL;
+    v_expires_at := NULL;
+  ELSE
+    RAISE EXCEPTION 'exam duration configuration is invalid';
   END IF;
 
   INSERT INTO public.exam_attempts (
