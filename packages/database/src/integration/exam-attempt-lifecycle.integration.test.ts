@@ -45,7 +45,7 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
     enrollmentId: string,
   ) =>
     connection.unsafe(
-      `SELECT ${schemaName}.start_exam_attempt($1, $2, $3) AS attempt_id`,
+      `SELECT ${schemaName}_private.start_exam_attempt($1, $2, $3) AS attempt_id`,
       [ids.school, ids.exam, enrollmentId],
     );
 
@@ -454,7 +454,7 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
     const allowCommit = deferred();
     const first = starterDb().begin(async (tx) => {
       await tx.unsafe(
-        `SELECT ${schemaName}.start_exam_attempt($1, $2, $3)`,
+        `SELECT ${schemaName}_private.start_exam_attempt($1, $2, $3)`,
         [ids.school, ids.exam, secondEnrollment],
       );
       started.resolve();
