@@ -81,6 +81,11 @@ export const exams = pgTable(
     check("exams_title_not_empty", sql`length(trim(${table.title})) > 0`),
     check("exams_total_marks_valid", sql`${table.totalMarks} > 0`),
     uniqueIndex("uq_exams_school_id").on(table.schoolId, table.id),
+    uniqueIndex("uq_exams_schedule_assignment_identity").on(
+      table.schoolId,
+      table.id,
+      table.teacherAssignmentId,
+    ),
     index("idx_exams_school_status").on(table.schoolId, table.status),
     index("idx_exams_teacher_assignment").on(
       table.schoolId,
