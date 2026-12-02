@@ -4,7 +4,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 const databaseUrl = process.env.TEST_DATABASE_URL;
 
 describe("disposable PostgreSQL integration environment", () => {
-  let client: ReturnType<typeof postgres>;
+  let client: ReturnType<typeof postgres> | undefined;
+
+  const getClient = () => {
+    if (!client) {
+      throw new Error("PostgreSQL test client was not initialized.");
+    }
+    return client;
+  };
 
   beforeAll(() => {
     if (!databaseUrl) {
@@ -28,14 +35,14 @@ describe("disposable PostgreSQL integration environment", () => {
   });
 
   it("connects to PostgreSQL and executes a parameterized query", async () => {
-    const rows = await client`SELECT 1::integer AS value`;
+    const rows = await getClient()`SELECT ${1}::integer AS value`;
 
     expect(rows).toHaveLength(1);
     expect(rows[0]?.value).toBe(1);
   });
 
   it("supports transactional temporary-table operations", async () => {
-    const result = await client.begin(async (transaction) => {
+    const result = await getClient().begin(async (transaction) => {
       await transaction`
         CREATE TEMPORARY TABLE integration_probe (
           value integer NOT NULL CHECK (value > 0)
