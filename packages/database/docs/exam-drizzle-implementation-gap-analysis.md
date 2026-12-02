@@ -139,18 +139,16 @@ job may skip integration suites because it does not set `TEST_DATABASE_URL`;
 the dedicated integration job is the authoritative execution path for those
 fixtures.
 
-Latest completed dedicated PostgreSQL 16 run: `46838012531`.
+Latest completed dedicated PostgreSQL 16 run: `46841383514`.
 
-- The PostgreSQL integration job passed 30/30 tests across five exam fixtures.
+- The PostgreSQL integration job passed 34/34 tests across five exam fixtures, including the new timed/untimed snapshot, deadline immutability, and expiry-boundary cases.
 - This includes publication validation and two-session publication locking,
   schedule exclusion, attempt lifecycle, active enrollment/school checks,
   scoring-policy locking, and concurrent finite-quota allocation.
-- TypeScript, lint, general tests, and build passed in that run.
-- The formatter diagnostic identified exact Prettier rewrites in five files.
-  Those rewrites have been applied and the normal `prettier --check .` command
-  restored. A fresh CI run for the formatting-only repair was superseded by subsequent
-  commits; the current run validates the duration-snapshot implementation and
-  is still in progress. No green result is claimed yet.
+- TypeScript, lint, general tests, build, and the normal `prettier --check .`
+  check all passed in run `46841383514`.
+- The earlier formatter-only diagnostic was removed; the normal formatting
+  command is restored and passes.
 
 The first concurrency attempts exposed two fixture problems: raw transaction
 commands did not reliably pin a session, and short idle timeouts could reset
@@ -201,6 +199,6 @@ has been migrated and validated end to end.
 - No merge or deployment performed.
 - PR #4 remains Draft.
 
-Next implementation unit: finish CI validation for the duration/expiry
-snapshot work, then complete the trusted-role, audit, and transaction-boundary
-contracts before any migration proposal.
+Next implementation unit: complete the trusted-role privilege matrix, audit
+integration, and API transaction-boundary contract, then rehearse the candidate
+migration only on disposable PostgreSQL before any shared-database proposal.
