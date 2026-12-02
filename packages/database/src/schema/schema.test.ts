@@ -72,9 +72,9 @@ describe("database schema baseline", () => {
     const table = getTableConfig(schema.parentStudentLinks);
     const foreignKeys = table.foreignKeys;
     expect(foreignKeys).toHaveLength(2);
-    expect(foreignKeys.every((fk) => fk.reference().columns.length === 2)).toBe(
-      true,
-    );
+    expect(
+      foreignKeys.every((fk) => fk.reference().columns.length === 2),
+    ).toBe(true);
   });
 
   it("keeps teacher assignment classroom scoped to its school and year", () => {
@@ -141,7 +141,9 @@ describe("database schema baseline", () => {
     expect(questionForeignKey?.reference().columns).toHaveLength(6);
     expect(questionForeignKey?.reference().foreignColumns).toHaveLength(6);
     expect(versionOptionForeignKey?.reference().columns).toHaveLength(4);
-    expect(versionOptionForeignKey?.reference().foreignColumns).toHaveLength(4);
+    expect(
+      versionOptionForeignKey?.reference().foreignColumns,
+    ).toHaveLength(4);
   });
 
   it("binds answers to options presented in the attempt", () => {
@@ -173,7 +175,9 @@ describe("database schema baseline", () => {
     expect(
       examAssignmentForeignKey?.reference().foreignColumns,
     ).toHaveLength(3);
-    expect(classroomAssignmentForeignKey?.reference().columns).toHaveLength(4);
+    expect(
+      classroomAssignmentForeignKey?.reference().columns,
+    ).toHaveLength(4);
     expect(
       classroomAssignmentForeignKey?.reference().foreignColumns,
     ).toHaveLength(4);
