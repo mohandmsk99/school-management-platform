@@ -16,7 +16,7 @@
 CREATE OR REPLACE FUNCTION app_private.guard_exam_attempt_transition()
 RETURNS trigger
 LANGUAGE plpgsql
-SET search_path = pg_catalog, public, app_private
+SET search_path = pg_catalog
 AS $$
 BEGIN
   IF TG_OP = 'INSERT' THEN
@@ -100,7 +100,7 @@ EXECUTE FUNCTION app_private.guard_exam_attempt_transition();
 CREATE OR REPLACE FUNCTION app_private.guard_exam_schedule_slot_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
-SET search_path = pg_catalog, public, app_private
+SET search_path = pg_catalog
 AS $
 DECLARE
   target_school_id uuid;
@@ -169,7 +169,7 @@ EXECUTE FUNCTION app_private.guard_exam_schedule_slot_mutation();
 CREATE OR REPLACE FUNCTION app_private.lock_exam_scoring_policy_after_first_attempt()
 RETURNS trigger
 LANGUAGE plpgsql
-SET search_path = pg_catalog, public, app_private
+SET search_path = pg_catalog
 AS $$
 BEGIN
   IF NEW.scoring_policy IS DISTINCT FROM OLD.scoring_policy
@@ -202,7 +202,7 @@ CREATE OR REPLACE FUNCTION app_private.start_exam_attempt(
 )
 RETURNS uuid
 LANGUAGE plpgsql
-SET search_path = pg_catalog, public, app_private
+SET search_path = pg_catalog
 AS $$
 DECLARE
   v_exam public.exams%ROWTYPE;
@@ -389,7 +389,7 @@ CREATE OR REPLACE FUNCTION app_private.transition_exam_attempt(
 )
 RETURNS void
 LANGUAGE plpgsql
-SET search_path = pg_catalog, public, app_private
+SET search_path = pg_catalog
 AS $$
 BEGIN
   IF p_target_status NOT IN (
