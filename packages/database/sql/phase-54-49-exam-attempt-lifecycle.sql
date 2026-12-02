@@ -222,7 +222,7 @@ BEGIN
   FROM public.exams
   WHERE school_id = p_school_id
     AND id = p_exam_id
-  FOR UPDATE;
+  FOR SHARE;
 
   IF NOT FOUND OR v_exam.status <> 'published' THEN
     RAISE EXCEPTION 'exam is not available for attempts';
@@ -249,7 +249,7 @@ BEGIN
   FROM public.student_enrollments
   WHERE school_id = p_school_id
     AND id = p_enrollment_id
-  FOR UPDATE;
+  FOR SHARE;
 
   IF NOT FOUND OR v_enrollment.status <> 'active' THEN
     RAISE EXCEPTION 'student enrollment is not active';
