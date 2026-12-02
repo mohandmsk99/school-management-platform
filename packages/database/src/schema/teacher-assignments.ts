@@ -65,6 +65,12 @@ export const teacherAssignments = pgTable(
       table.schoolId,
       table.id,
     ),
+    uniqueIndex("uq_teacher_assignments_schedule_identity").on(
+      table.schoolId,
+      table.academicYearId,
+      table.classroomId,
+      table.id,
+    ),
     index("idx_teacher_assignments_teacher").on(
       table.schoolId,
       table.teacherMemberId,
