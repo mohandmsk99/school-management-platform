@@ -22,8 +22,6 @@ concurrency:
 jobs:
   quality:
     name: Install and quality checks
-    permissions:
-      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -55,30 +53,6 @@ jobs:
 
       - name: Build
         run: pnpm build
-
-      - name: Format reviewed exam files
-        run: >-
-          pnpm exec prettier --write
-          docs/application-layer-exam-readiness.md
-          packages/database/docs/exam-answer-reconciliation.md
-          packages/database/docs/exam-database-acceptance-test-plan.md
-          packages/database/docs/exam-drizzle-implementation-gap-analysis.md
-          packages/database/docs/exam-policy-edge-case-decisions.md
-          packages/database/docs/exam-question-versioning-and-enrollment-integrity-design.md
-          packages/database/docs/exam-versioning-and-enrollment-design-decisions.md
-          packages/database/docs/live-exam-schema-reconciliation.md
-          packages/database/docs/unified-exam-schema-target-design.md
-          packages/database/src/integration/postgres.integration.test.ts
-
-      - name: Commit formatting changes on review branch
-        run: |
-          if ! git diff --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add docs/application-layer-exam-readiness.md packages/database/docs/exam-answer-reconciliation.md packages/database/docs/exam-database-acceptance-test-plan.md packages/database/docs/exam-drizzle-implementation-gap-analysis.md packages/database/docs/exam-policy-edge-case-decisions.md packages/database/docs/exam-question-versioning-and-enrollment-integrity-design.md packages/database/docs/exam-versioning-and-enrollment-design-decisions.md packages/database/docs/live-exam-schema-reconciliation.md packages/database/docs/unified-exam-schema-target-design.md packages/database/src/integration/postgres.integration.test.ts
-            git commit -m "style: format exam review files"
-            git push
-          fi
 
       - name: Check formatting
         run: pnpm format:check
