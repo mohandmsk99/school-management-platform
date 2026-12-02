@@ -101,13 +101,14 @@ The first source-mapping slice has now been implemented on this review branch:
 - `exam_questions` is now represented as a stable logical slot.
 - Added Drizzle mappings for `exam_question_versions` and `exam_question_version_options`.
 - Added `exam_attempt_questions` to bind an attempt to the exact question version presented.
+- Added `exam_attempt_question_options` to snapshot the exact options and their presentation order for each attempt-question.
 - `exam_attempts` now carries school/year/classroom/student/enrollment identity and includes all six approved statuses.
-- `student_answers` now references the exact presented attempt-question and an option from that same question version.
+- `student_answers` now references an option snapshot actually presented in that attempt, which itself is constrained to the exact question version.
 - Added structural schema assertions for these composite relationships.
 
 This is an implementation slice, not a completed exam schema. The legacy `question_options` mapping remains temporarily present pending an explicit compatibility/removal decision. Exam settings (duration mode, finite/unlimited attempts, scoring policy), attempt state transition enforcement, question publication SQL/immutability, active-enrollment eligibility, and fixed classroom scheduling are not yet fully implemented in the Drizzle/SQL source.
 
-The PostgreSQL integration fixtures still represent test-only target behavior. The new Drizzle mapping has not yet been proven by a generated migration or a clean disposable-database application. Do not infer migration readiness from TypeScript or structural tests alone.
+The source mapping currently contains four new exam tables in addition to the pre-existing tables. The PostgreSQL integration fixtures still represent test-only target behavior. The new Drizzle mapping has not yet been proven by a generated migration or a clean disposable-database application. Do not infer migration readiness from TypeScript or structural tests alone.
 
 ## 9. Safety status
 
