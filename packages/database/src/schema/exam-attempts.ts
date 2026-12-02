@@ -26,6 +26,8 @@ export const examAttempts = pgTable(
     enrollmentId: uuid("enrollment_id").notNull(),
     attemptNumber: integer("attempt_number").notNull(),
     totalMarksSnapshot: numeric("total_marks_snapshot").notNull(),
+    durationMinutesSnapshot: integer("duration_minutes_snapshot"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
     status: varchar("status").notNull().default("in_progress"),
     startedAt: timestamp("started_at", { withTimezone: true })
       .notNull()
@@ -68,6 +70,16 @@ export const examAttempts = pgTable(
         ${table.earnedMarks} IS NULL OR (
           ${table.earnedMarks} >= 0 AND
           ${table.earnedMarks} <= ${table.totalMarksSnapshot}
+        )
+      `,
+    ),
+    check(
+      "exam_attempts_duration_snapshot_valid",
+      sql`
+        (${table.durationMinutesSnapshot} IS NULL AND ${table.expiresAt} IS NULL) OR
+        (
+          ${table.durationMinutesSnapshot} BETWEEN 1 AND 600 AND
+          ${table.expiresAt} = ${table.startedAt} + make_interval(mins => ${table.durationMinutesSnapshot})
         )
       `,
     ),
