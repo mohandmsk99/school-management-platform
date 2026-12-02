@@ -274,6 +274,13 @@ describe.skipIf(!databaseUrl)(
             true
           );
 
+        UPDATE exam_question_versions
+        SET published = true
+        WHERE id IN (
+          'a0000000-0000-4000-8000-000000000001',
+          'a0000000-0000-4000-8000-000000000002'
+        );
+
         INSERT INTO exam_attempt_questions VALUES (
           'c0000000-0000-4000-8000-000000000001',
           '20000000-0000-4000-8000-000000000001',
