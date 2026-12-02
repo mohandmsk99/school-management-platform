@@ -153,6 +153,36 @@ describe("database schema baseline", () => {
     expect(presentedOptionForeignKey?.reference().foreignColumns).toHaveLength(7);
   });
 
+  it("models timed and untimed exams as mutually exclusive states", () => {
+    const table = getTableConfig(schema.exams);
+    const columns = new Map(
+      table.columns.map((column) => [column.name, column]),
+    );
+
+    expect(columns.get("duration_minutes")?.notNull).toBe(false);
+    expect(table.checks.map((item) => item.name)).toContain(
+      "exams_duration_valid",
+    );
+    expect(table.checks.map((item) => item.name)).toContain(
+      "exams_duration_mode_valid",
+    );
+  });
+
+  it("models finite/unlimited attempts and the approved scoring policies", () => {
+    const table = getTableConfig(schema.examSettings);
+    const columns = new Map(
+      table.columns.map((column) => [column.name, column]),
+    );
+
+    expect(columns.get("max_attempts")?.notNull).toBe(false);
+    expect(table.checks.map((item) => item.name)).toContain(
+      "exam_settings_attempt_limit_valid",
+    );
+    expect(table.checks.map((item) => item.name)).toContain(
+      "exam_settings_scoring_policy_valid",
+    );
+  });
+
   it("allows only the approved exam attempt states", () => {
     const table = getTableConfig(schema.examAttempts);
     const statusCheck = table.checks.find(
