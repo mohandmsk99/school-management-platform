@@ -1,6 +1,6 @@
 # Exam Drizzle Implementation Gap Analysis
 
-Status: review-branch implementation in progress. Drizzle mappings and disposable
+Status: review-branch implementation in progress. Drizzle mappings and
 PostgreSQL fixtures have been added on this branch. No migration has been
 generated or executed, and neither Neon branch has changed.
 
@@ -8,9 +8,9 @@ Review ref: `review/phase-54-49-exam-answer-reconciliation`.
 
 ## 1. Scope
 
-Reviewed the exam, question-version, option-snapshot, attempt, answer, enrollment,
-teacher-assignment, and fixed-schedule mappings; schema assertions; and PostgreSQL
-integration fixtures.
+Reviewed the exam, question-version, option-snapshot, attempt, answer,
+enrollment, teacher-assignment, and fixed-schedule mappings; schema assertions;
+and PostgreSQL integration fixtures.
 
 This is a code-level review. The live Development and Production differences
 remain documented separately, and neither live branch is treated as an approved
