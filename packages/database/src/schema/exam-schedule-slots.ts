@@ -12,7 +12,7 @@ import { exams } from "./exams.js";
 import { teacherAssignments } from "./teacher-assignments.js";
 
 // A fixed classroom interval is distinct from the exam availability window.
-// A PostgreSQL exclusion constraint is added in the reviewed SQL migration.
+// A candidate PostgreSQL exclusion constraint is documented in reviewed SQL.
 export const examScheduleSlots = pgTable(
   "exam_schedule_slots",
   {
