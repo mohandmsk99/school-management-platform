@@ -13,6 +13,9 @@
 --   -> student/teacher membership -> schedule slot -> exam settings
 --   -> per-student advisory quota lock.
 -- Schedule-slot writers lock the parent exam before changing a slot.
+-- Candidate timing policy: duration starts when the attempt is created; a fixed
+-- schedule slot gates when an attempt may start but does not shorten the
+-- student's snapshotted duration. Availability windows remain a separate gate.
 
 CREATE OR REPLACE FUNCTION app_private.guard_exam_attempt_transition()
 RETURNS trigger
@@ -37,6 +40,8 @@ BEGIN
     NEW.enrollment_id,
     NEW.attempt_number,
     NEW.total_marks_snapshot,
+    NEW.duration_minutes_snapshot,
+    NEW.expires_at,
     NEW.started_at,
     NEW.created_at
   ) IS DISTINCT FROM ROW(
@@ -48,6 +53,8 @@ BEGIN
     OLD.enrollment_id,
     OLD.attempt_number,
     OLD.total_marks_snapshot,
+    OLD.duration_minutes_snapshot,
+    OLD.expires_at,
     OLD.started_at,
     OLD.created_at
   ) THEN
@@ -67,6 +74,16 @@ BEGIN
 
   IF OLD.status = 'in_progress'
     AND NEW.status IN ('submitted', 'expired', 'disconnected_submitted') THEN
+    IF NEW.status = 'expired' AND (
+      OLD.expires_at IS NULL OR clock_timestamp() < OLD.expires_at
+    ) THEN
+      RAISE EXCEPTION 'attempt cannot expire before its deadline';
+    END IF;
+    IF NEW.status IN ('submitted', 'disconnected_submitted')
+      AND OLD.expires_at IS NOT NULL
+      AND clock_timestamp() >= OLD.expires_at THEN
+      RAISE EXCEPTION 'attempt deadline has passed; finalize it as expired';
+    END IF;
     NEW.submitted_at := clock_timestamp();
     NEW.earned_marks := NULL;
   ELSIF OLD.status = 'in_progress' AND NEW.status = 'cancelled' THEN
@@ -215,6 +232,8 @@ DECLARE
   v_student_status text;
   v_teacher_status text;
   v_now timestamptz := clock_timestamp();
+  v_expires_at timestamptz;
+  v_duration_minutes_snapshot integer;
   v_attempt_count bigint;
   v_next_attempt_number integer;
   v_attempt_id uuid;
@@ -342,6 +361,19 @@ BEGIN
     RAISE EXCEPTION 'exam settings are missing';
   END IF;
 
+  IF v_exam.duration_mode = 'timed' THEN
+    IF v_exam.duration_minutes IS NULL OR v_exam.duration_minutes NOT BETWEEN 1 AND 600 THEN
+      RAISE EXCEPTION 'timed exam duration is invalid';
+    END IF;
+    v_duration_minutes_snapshot := v_exam.duration_minutes;
+    v_expires_at := v_now + make_interval(mins => v_duration_minutes_snapshot);
+  ELSIF v_exam.duration_mode = 'untimed' AND v_exam.duration_minutes IS NULL THEN
+    v_duration_minutes_snapshot := NULL;
+    v_expires_at := NULL;
+  ELSE
+    RAISE EXCEPTION 'exam duration configuration is invalid';
+  END IF;
+
   -- Serialize quota checks for this exact school/exam/student tuple.
   -- Hash collisions only serialize unrelated students; they cannot bypass quota.
   PERFORM pg_advisory_xact_lock(
@@ -373,6 +405,9 @@ BEGIN
     enrollment_id,
     attempt_number,
     total_marks_snapshot,
+    duration_minutes_snapshot,
+    expires_at,
+    started_at,
     status
   )
   VALUES (
@@ -384,6 +419,9 @@ BEGIN
     v_enrollment.id,
     v_next_attempt_number,
     v_exam.total_marks,
+    v_duration_minutes_snapshot,
+    v_expires_at,
+    v_now,
     'in_progress'
   )
   RETURNING id INTO v_attempt_id;
