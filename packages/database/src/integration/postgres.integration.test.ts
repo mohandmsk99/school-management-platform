@@ -394,9 +394,11 @@ describe.skipIf(!databaseUrl)(
 
     it("rejects duplicate answers for the same attempt question", async () => {
       // Clear the acceptance-test row so this test controls the first insert.
-      await getClient()`DELETE FROM student_answers
-        WHERE id = 'd0000000-0000-4000-8000-000000000001'`;
-      await getClient()
+      await getClient()`
+        DELETE FROM student_answers
+        WHERE id = 'd0000000-0000-4000-8000-000000000001'
+      `;
+      await getClient()`
         INSERT INTO student_answers (
           id, school_id, attempt_id, attempt_question_id,
           question_version_id, selected_option_id
