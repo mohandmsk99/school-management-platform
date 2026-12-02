@@ -21,7 +21,7 @@ describe.skipIf(!databaseUrl)(
       return mutator;
     };
     const publisherDb = () => {
-      if (!publisher) throw new Error("Publisher connection is not initialized.");
+      if (!publisher) throw new Error("Publisher connection is unavailable.");
       return publisher;
     };
 
@@ -44,7 +44,7 @@ describe.skipIf(!databaseUrl)(
         WHERE application_name = ${applicationName}
       `;
       throw new Error(
-        `Timed out waiting for PostgreSQL lock: ${applicationName}; activity: ${JSON.stringify(activity)}`,
+        `Lock wait timeout: ${applicationName}; ${JSON.stringify(activity)}`,
       );
     };
 
@@ -227,7 +227,7 @@ describe.skipIf(!databaseUrl)(
     });
 
     it(
-      "serializes option insertion before publication and publishes the committed option set",
+      "serializes option insertion before publication",
       async () => {
         await mutatorDb().unsafe("BEGIN");
         await mutatorDb().unsafe(`
