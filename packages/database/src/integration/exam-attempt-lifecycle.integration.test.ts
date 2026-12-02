@@ -254,6 +254,10 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
   beforeEach(async () => {
     await db().unsafe(`TRUNCATE TABLE ${schemaName}.exam_attempts`);
     await db().unsafe(
+      `UPDATE ${schemaName}.schools SET status = 'active' WHERE id = $1`,
+      [ids.school],
+    );
+    await db().unsafe(
       `UPDATE ${schemaName}.exam_settings
        SET scoring_policy = 'latest'
        WHERE school_id = $1 AND exam_id = $2`,
@@ -291,6 +295,16 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
       });
     },
   );
+
+  it("rejects attempts when the school is suspended", async () => {
+    await db().unsafe(
+      `UPDATE ${schemaName}.schools SET status = 'suspended' WHERE id = $1`,
+      [ids.school],
+    );
+    await expect(callStart(db(), ids.enrollment)).rejects.toThrow(
+      /school is not active/,
+    );
+  });
 
   it("rejects an inactive enrollment", async () => {
     const inactiveEnrollment = "96000000-0000-4000-8000-000000000002";
