@@ -341,6 +341,18 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
     });
   });
 
+  it("prevents changes to a snapshotted attempt deadline", async () => {
+    const rows = await callStart(db(), ids.enrollment);
+    const attemptId = rows[0]?.attempt_id;
+    await expect(
+      db().unsafe(
+        `UPDATE ${schemaName}.exam_attempts
+         SET expires_at = expires_at + interval '1 minute'
+         WHERE id = $1`,
+        [attemptId],
+      ),
+    ).rejects.toThrow(/identity and start snapshot are immutable/);
+  });
   it("rejects early expiry and expires a timed attempt at its deadline", async () => {
     await db().unsafe(
       `UPDATE ${schemaName}.exams SET duration_minutes = 1
