@@ -31,7 +31,7 @@ These tests execute real PostgreSQL constraints and triggers, but the exam table
 3. Add publication cardinality and concurrent publication tests.
 4. Add active-enrollment authorization and concurrent attempt-limit tests when the service transaction exists.
 5. Add service-level authorization tests after the application services exist.
-7. Keep CI green as a gate before any migration is considered for a disposable Neon branch.
+6. Keep CI green as a gate before any migration is considered for a disposable Neon branch.
 
 ## Current safety status
 
