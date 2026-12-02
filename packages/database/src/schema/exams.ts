@@ -26,7 +26,8 @@ export const exams = pgTable(
     description: text("description"),
     instructions: text("instructions"),
     status: varchar("status").notNull().default("draft"),
-    durationMinutes: integer("duration_minutes").notNull(),
+    durationMode: varchar("duration_mode").notNull().default("timed"),
+    durationMinutes: integer("duration_minutes"),
     totalMarks: numeric("total_marks").notNull(),
     passingMarks: numeric("passing_marks").notNull().default("0"),
     availableFrom: timestamp("available_from", { withTimezone: true }),
@@ -59,7 +60,11 @@ export const exams = pgTable(
     ),
     check(
       "exams_duration_valid",
-      sql`${table.durationMinutes} >= 1 AND ${table.durationMinutes} <= 600`,
+      sql`(${table.durationMode} = 'timed' AND ${table.durationMinutes} BETWEEN 1 AND 600) OR (${table.durationMode} = 'untimed' AND ${table.durationMinutes} IS NULL)`,
+    ),
+    check(
+      "exams_duration_mode_valid",
+      sql`${table.durationMode} IN ('timed', 'untimed')`,
     ),
     check(
       "exams_instructions_valid",
