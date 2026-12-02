@@ -1,96 +1,104 @@
 # Exam Drizzle Implementation Gap Analysis
 
-Status: read-only implementation review; no schema source, migrations, CI workflow, or Neon branch changed.
+Status: source-level review; documentation update only. No Drizzle schema, migration, CI workflow, or Neon branch changed in this step.
 
-Review ref: `review/phase-54-49-exam-answer-reconciliation`.
+Review ref: `review/phase-54-49-exam-answer-reconciliation`
+Reviewed head before this documentation update: `f7700366edf7579906b105eaa7a86096371e2dee`.
 
 ## 1. Scope inspected
 
-- Root `package.json`
-- `packages/database/package.json`
-- `packages/database/drizzle.config.ts`
-- `packages/database/src/schema/index.ts`
-- `exams.ts`, `exam-settings.ts`, `exam-attempts.ts`, `exam-questions.ts`, `question-options.ts`, `student-answers.ts`
-- `.github/workflows/ci.yml`
+- `exam-questions.ts`, `question-options.ts`, `exam-attempts.ts`, `student-answers.ts`
+- `student-enrollments.ts`, `teacher-assignments.ts`, `classrooms.ts`, `academic-years.ts`
+- `schema/index.ts`
+- Existing versioning/enrollment decisions and PostgreSQL integration fixtures.
 
-The current Drizzle declarations are Development-oriented mappings and must not be treated as an approved migration baseline for either live Neon branch.
+This is a code-level mapping review, not a live-schema comparison. The live Development and Production differences are documented separately. Neither branch is an approved migration baseline.
 
-## 2. Confirmed gaps against the proposed target contract
+## 2. Confirmed current Drizzle gaps
 
-| Area             | Current source declaration                                                                                                             | Required target work                                                                                             |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Exam duration    | `duration_minutes NOT NULL`, 1–600                                                                                                     | Add explicit `duration_mode`; allow NULL duration only for `none`; enforce the paired state with CHECK           |
-| Attempt limits   | `max_attempts NOT NULL`, 1–20                                                                                                          | Add `finite/unlimited` mode; finite requires positive max; unlimited requires NULL                               |
-| Scoring          | No scoring policy column                                                                                                               | Add explicit highest/latest/average policy; lock it after first attempt through a transactionally safe path      |
-| Attempt states   | in_progress/submitted/graded/cancelled                                                                                                 | Add expired and disconnected-submitted semantics; define legal state transitions and timestamp/score consistency |
-| Enrollment       | Attempt references school member only                                                                                                  | Add stable enrollment reference matching school/student/class/year; transactionally check mutable active status  |
-| Question history | Questions/options are mutable rows; no version table                                                                                   | Add immutable published question version model and bind attempt-question presentation to exact version           |
-| Publication      | No DB/service publication invariant visible in these declarations                                                                      | Validate option cardinality and exactly-one-correct rule atomically under serialization                          |
-| Scheduling       | Availability timestamps exist; no classroom timetable reservation model                                                                | Add optional fixed schedule interval and concurrency-safe no-overlap enforcement per classroom                   |
-| Settings         | Settings table has one row per exam but no attempt mode/scoring policy                                                                 | Extend canonical settings and remove duplicate Production settings only after consumer/dependency review         |
-| Answers          | Development-style composite answer FKs; answer_text remains nullable with a check                                                      | Preserve composite integrity; remove answer_text from target only after consumer scan and schema review          |
-| Defaults         | Current schema has a settings trigger in live Development, but trigger creation is not represented in these Drizzle table declarations | Choose exactly one default-creation owner (trigger or service); test exactly-once behavior                       |
-| CI               | Quality workflow runs install/typecheck/lint/Vitest/build/format only                                                                  | Add disposable PostgreSQL service and real DB tests only after a candidate schema/migration exists               |
+| Area | Current Drizzle declaration | Required target |
+| --- | --- | --- |
+| Logical question | `exam_questions` stores `question_text`, `question_type`, `marks`, and `question_order` directly. | Keep the logical slot stable; move content/type/marks/order into immutable version rows. |
+| Question options | `question_options.question_id` points to the logical question. | Version options must belong to one exact `exam_question_version`; retain the legacy table only during a deliberate compatibility transition. |
+| Version tables | No mappings for `exam_question_versions` or `exam_question_version_options`. | Add both mappings, composite candidate keys, lifecycle fields, and immutability enforcement in reviewed SQL. |
+| Attempt presentation | No `exam_attempt_questions` mapping. | Snapshot the exact question version and presentation order shown to each attempt. |
+| Answers | `student_answers` points to `question_id` and `selected_option_id`; `exam_id` is stored redundantly. | Bind each answer to an exact `attempt_question`; selected option must belong to that presented version. No free-text answer path in the first release. |
+| Attempt identity | Attempt FK points to `school_members(school_id,id)`. | Bind to the exact enrollment, preserving school, academic year, classroom, and student member identity. |
+| Enrollment candidate keys | `student_enrollments` currently has unique `(school_id,id)` and `(school_id,academic_year_id,id)`, but no declared unique key covering `(school_id,academic_year_id,classroom_id,member_id,id)`. | Add a matching candidate key (or a smaller precisely justified key) before a composite attempt FK can prove all dimensions. |
+| Enrollment status | Enrollment status is active/completed/withdrawn. | FK proves identity; a transactionally safe service check and/or reviewed database guard must verify active eligibility when starting an attempt. Status can change after the attempt starts, so historical attempts must remain valid. |
+| Attempt states | CHECK allows only in_progress/submitted/graded/cancelled. | Include expired and disconnected_submitted, and define consistent timestamps, grading, and legal transitions for all six states. |
+| Settings/scoring | Attempt settings lack the complete approved attempt-mode/scoring contract. | Implement finite/unlimited limits and highest/latest/average; serialize attempt creation and lock scoring policy after the first attempt. |
+| Scheduling | No fixed classroom interval reservation mapping. | Add a concurrency-safe non-overlap rule for fixed-time exams in the same classroom; availability window remains a separate concept. |
 
-## 3. Additional source-level observations
+## 3. Enrollment-key conclusion
 
-1. The database package has `postgres` and Drizzle dependencies, but no dedicated database integration-test script or test database lifecycle harness is declared.
-2. The current `db:generate` command reads `drizzle.config.ts`; that config requires `DATABASE_URL_UNPOOLED` at import/configuration time. This variable must never point at shared Neon for generation or test runs.
-3. The current `db:migrate` command is a write operation. It must not be invoked against Development or Production as part of this review.
-4. The CI workflow currently runs on pushes to main/feature/fix/release branches and PRs targeting main. It does not include `review/**` push branches.
-5. There are no exam application services/controllers in the inspected application scaffold; database schema changes alone will not deliver exam functionality.
-6. Current schema tests are structural and cannot establish PostgreSQL constraint behavior, transaction isolation, concurrent publication correctness, or authorization correctness.
+The current declarations already establish:
 
-## 4. Required implementation order
+- `classrooms`: unique `(school_id, academic_year_id, id)`.
+- `student_enrollments`: unique `(school_id, academic_year_id, id)`, and unique `(school_id, id)`.
+- `student_enrollments`: direct FKs to the same-school academic year, classroom in that year, and school membership.
 
-### Gate A — schema contract
+However, the current enrollment declaration does not expose a single composite unique key that lets an attempt FK assert that its enrollment is simultaneously the expected school, academic year, classroom, and student member. The target should add a candidate key on `(school_id, academic_year_id, classroom_id, member_id, id)`; the attempt should carry those identity columns and reference that exact key. This is intentionally redundant denormalization for referential proof, not a substitute for checking mutable enrollment status.
 
-Before editing Drizzle declarations:
+Teacher assignments are not the student eligibility authority for attempts. They are relevant to exam authoring/authorization, not to proving which student enrollment owns an attempt.
 
-- Define exact table/column names and status enums/checks.
-- Define question version lifecycle and the attempt-to-version relationship.
-- Define enrollment composite identity and the active eligibility transaction.
-- Define schedule interval representation and exclusion/locking strategy.
-- Define deletion/retention behavior for attempts, versions, exams, and settings.
-- Define exact trigger/service ownership for settings creation and publication invariants.
+## 4. Versioned target mapping sequence
 
-### Gate B — disposable database
+Implement in this dependency order on the review branch only:
 
-- Pin PostgreSQL major version to the supported production target after verifying it.
-- Provision an isolated local/CI database with a generated random database name.
-- Require an explicit test-only connection variable distinct from `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
-- Fail closed if the host/database looks like either shared Neon branch or if a production-like URL is supplied.
-- Apply only candidate migrations to the disposable database.
-- Run positive, negative, transaction, concurrency, and rollback tests.
-- Destroy the disposable database after the test run.
+1. Add the enrollment candidate key without weakening existing constraints.
+2. Refactor `exam_questions` into a logical slot with stable identity and exam relationship.
+3. Add `exam_question_versions` with version number, question text/type/marks/order, publication state/timestamps, and composite uniqueness.
+4. Add `exam_question_version_options` referencing one exact version; preserve option order and correct-answer metadata.
+5. Add `exam_attempts` enrollment identity columns and approved status semantics; keep exam identity provable through composite keys.
+6. Add `exam_attempt_questions` to snapshot exact version and presentation order for each attempt.
+7. Refactor `student_answers` to reference the exact attempt-question and version option; enforce one answer per presented question.
+8. Add relations/exports and update schema-level tests.
+9. Only after mapping and SQL-object design are coherent, author a candidate migration for disposable PostgreSQL. Do not generate or execute a migration against Neon.
 
-### Gate C — implementation
+## 5. Database invariants not expressible by simple Drizzle declarations alone
 
-- Update Drizzle schema and relations.
-- Generate migration artifacts only after reviewing the exact diff.
-- Add SQL-level objects not representable in Drizzle declarations (for example carefully reviewed exclusion constraints or trigger functions) as explicit, reviewed migration SQL.
-- Add database integration tests and service transaction tests.
-- Add CI PostgreSQL service and ensure PRs targeting the review branch receive CI checks.
-- Verify all tests on a clean database and on a disposable copy of each relevant schema shape.
+Reviewed SQL and/or transaction protocols will still be required for:
 
-### Gate D — shared database safety
+- exactly one correct option per published question version;
+- at least two options for MCQ and exactly two for true/false;
+- immutable published versions and options;
+- consistent lock order between publication and option mutation;
+- attempt-start eligibility against current enrollment status;
+- serialization of finite attempt limits and scoring-policy lock;
+- non-overlapping fixed classroom exam intervals;
+- legal attempt state transitions and finalization semantics.
 
-Only after all previous gates pass:
+The existing PostgreSQL fixtures test portions of the intended contract, but they are test-only structures. They do not prove that the current Drizzle schema or either live Neon branch implements these invariants.
 
-- Prepare separate Development and Production convergence plans.
-- Inspect grants, RLS, triggers, functions, dependent views, and all consumers.
-- Record data preservation and rollback limitations.
-- Obtain explicit execution approval for the shared Neon changes.
-- Apply first to an isolated Neon branch, never directly to Production.
+## 6. Safe implementation gates
 
-## 5. Safety status
+### Gate A — Drizzle mapping
 
-- No source code or Drizzle schema changed in this review.
+- Implement the target tables and composite keys on the review branch only.
+- Keep schema exports, inferred types, relations, and structural tests in sync.
+- Avoid executable migration generation until the source mapping and reviewed SQL objects agree.
+
+### Gate B — disposable PostgreSQL
+
+- Use the existing PostgreSQL 16 CI service and a separate disposable schema/database.
+- Apply candidate SQL only to that disposable target.
+- Test positive/negative FK cases, publication invariants, rollback, and two-connection concurrency.
+- Prove lock waiting/order deterministically (for example via PostgreSQL lock/activity inspection), not with timing-only sleeps.
+
+### Gate C — shared database safety
+
+- Re-inspect both live branch schemas, grants, RLS, triggers, functions, views, and consumers before proposing convergence.
+- Re-check row counts and data shape; previous zero-row observations are historical and must not be treated as current proof.
+- Prepare separate Development and Production plans, data preservation steps, and rollback limitations.
+- Obtain explicit execution approval before any shared Neon change. Production remains out of scope for direct experimentation.
+
+## 7. Safety status
+
+- This update changes documentation on the review branch only.
+- No Drizzle schema source changed in this step.
 - No migration generated or executed.
-- No CI workflow changed.
-- No connection string read or used.
-- No Neon SQL executed in this step.
-- No grants, RLS, triggers, functions, roles, or data changed.
+- No Neon SQL, DDL, DML, grants, RLS, triggers, functions, roles, or data changed.
 - No merge or deployment performed.
 
-The next implementation unit should be a versioned exam-schema design specification, including enrollment identity and schedule constraints, followed by a disposable PostgreSQL harness. Do not generate executable migrations until those contracts are explicit.
+Next implementation unit: add the enrollment composite candidate key and versioned-question Drizzle mappings in dependency order, then validate the source mapping before building the two-session concurrency suite.
