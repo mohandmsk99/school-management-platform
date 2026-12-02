@@ -229,6 +229,7 @@ DECLARE
   v_enrollment public.student_enrollments%ROWTYPE;
   v_settings public.exam_settings%ROWTYPE;
   v_schedule public.exam_schedule_slots%ROWTYPE;
+  v_has_schedule boolean := false;
   v_student_status text;
   v_teacher_status text;
   v_now timestamptz := clock_timestamp();
@@ -343,8 +344,9 @@ BEGIN
   WHERE school_id = p_school_id
     AND exam_id = p_exam_id
   FOR SHARE;
+  v_has_schedule := FOUND;
 
-  IF FOUND AND NOT (
+  IF v_has_schedule AND NOT (
     v_schedule.starts_at <= v_now AND v_now < v_schedule.ends_at
   ) THEN
     RAISE EXCEPTION 'exam is outside its fixed classroom schedule slot';
