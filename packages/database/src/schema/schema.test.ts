@@ -216,6 +216,21 @@ describe("database schema baseline", () => {
     );
   });
 
+  it("snapshots total marks and keeps grading state consistent", () => {
+    const table = getTableConfig(schema.examAttempts);
+    const columns = new Map(
+      table.columns.map((column) => [column.name, column]),
+    );
+
+    expect(columns.get("total_marks_snapshot")?.notNull).toBe(true);
+    expect(table.checks.map((item) => item.name)).toContain(
+      "exam_attempts_total_marks_snapshot_valid",
+    );
+    expect(table.checks.map((item) => item.name)).toContain(
+      "exam_attempts_graded_marks_consistent",
+    );
+  });
+
   it("allows only the approved exam attempt states", () => {
     const table = getTableConfig(schema.examAttempts);
     const statusCheck = table.checks.find(
