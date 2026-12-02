@@ -13,7 +13,10 @@
     "lint": "eslint apps packages --max-warnings=0",
     "test": "pnpm -r --if-present test",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "db:generate": "pnpm --filter @school/database db:generate",
+    "db:migrate": "pnpm --filter @school/database db:migrate",
+    "db:check": "pnpm --filter @school/database db:check"
   },
   "devDependencies": {
     "eslint": "9.24.0",

@@ -1,2 +1,3 @@
-// Database schema and migrations will be added after the existing Neon schema audit is reconciled.
-export const databasePackageStatus = "scaffold-only" as const;
+export { createDatabaseClient } from "./client.js";
+export { schema } from "./schema/index.js";
+export type { DatabaseClient } from "./client.js";

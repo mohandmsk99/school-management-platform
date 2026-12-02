@@ -1,0 +1,167 @@
+import { describe, expect, it } from "vitest";
+import { getTableName } from "drizzle-orm";
+import { getTableConfig } from "drizzle-orm/pg-core";
+import { schema } from "./index.js";
+
+describe("database schema baseline", () => {
+  it("maps all 27 reviewed existing Development tables", () => {
+    expect(
+      Object.values(schema)
+        .map((table) => getTableName(table))
+        .sort(),
+    ).toEqual([
+      "academic_years",
+      "attendance_records",
+      "audit_logs",
+      "classrooms",
+      "exam_attempts",
+      "exam_questions",
+      "exam_settings",
+      "exams",
+      "file_attachments",
+      "grade_levels",
+      "notifications",
+      "parent_student_links",
+      "question_options",
+      "school_member_roles",
+      "school_members",
+      "schools",
+      "student_answers",
+      "student_enrollments",
+      "student_profiles",
+      "subjects",
+      "teacher_assignments",
+      "teacher_profiles",
+      "telegram_accounts",
+      "telegram_message_logs",
+      "telegram_update_logs",
+      "user_sessions",
+      "users",
+    ]);
+  });
+
+  it("keeps tenant membership and role tables distinct", () => {
+    expect(getTableName(schema.schoolMembers)).toBe("school_members");
+    expect(getTableName(schema.schoolMemberRoles)).toBe("school_member_roles");
+  });
+
+  it("scopes role membership foreign keys by both school and member", () => {
+    const roleTable = getTableConfig(schema.schoolMemberRoles);
+    const membershipForeignKey = roleTable.foreignKeys[0];
+    const reference = membershipForeignKey?.reference();
+
+    expect(reference?.columns).toHaveLength(2);
+    expect(reference?.foreignColumns).toHaveLength(2);
+  });
+
+  it("keeps attendance records tied to school, year, and enrollment", () => {
+    const table = getTableConfig(schema.attendanceRecords);
+    const fk = table.foreignKeys.find(
+      (item) => item.getName() === "fk_attendance_enrollment",
+    );
+    expect(fk?.reference().columns).toHaveLength(3);
+    expect(fk?.reference().foreignColumns).toHaveLength(3);
+  });
+
+  it("keeps parent and student memberships scoped to the same school", () => {
+    const table = getTableConfig(schema.parentStudentLinks);
+    const foreignKeys = table.foreignKeys;
+    expect(foreignKeys).toHaveLength(2);
+    expect(foreignKeys.every((fk) => fk.reference().columns.length === 2)).toBe(
+      true,
+    );
+  });
+
+  it("keeps teacher assignment classroom scoped to its school and year", () => {
+    const table = getTableConfig(schema.teacherAssignments);
+    const fk = table.foreignKeys.find(
+      (item) => item.getName() === "fk_teacher_assignments_classroom",
+    );
+    expect(fk?.reference().columns).toHaveLength(3);
+    expect(fk?.reference().foreignColumns).toHaveLength(3);
+  });
+
+  it("keeps student enrollments scoped to their school and academic year", () => {
+    const enrollmentTable = getTableConfig(schema.studentEnrollments);
+    const classroomForeignKey = enrollmentTable.foreignKeys.find(
+      (foreignKey) => foreignKey.getName() === "fk_enrollments_classroom",
+    );
+    const reference = classroomForeignKey?.reference();
+
+    expect(reference?.columns).toHaveLength(3);
+    expect(reference?.foreignColumns).toHaveLength(3);
+  });
+
+  it("ties answer attempts to their exam and question through composite keys", () => {
+    const answerTable = getTableConfig(schema.studentAnswers);
+    const attemptExamForeignKey = answerTable.foreignKeys.find(
+      (foreignKey) =>
+        foreignKey.getName() === "fk_student_answers_attempt_exam",
+    );
+    const questionForeignKey = answerTable.foreignKeys.find(
+      (foreignKey) =>
+        foreignKey.getName() === "fk_student_answers_exam_question",
+    );
+
+    expect(attemptExamForeignKey?.reference().columns).toHaveLength(3);
+    expect(attemptExamForeignKey?.reference().foreignColumns).toHaveLength(3);
+    expect(questionForeignKey?.reference().columns).toHaveLength(3);
+    expect(questionForeignKey?.reference().foreignColumns).toHaveLength(3);
+  });
+
+  it("keeps answer option references bound to the matching question", () => {
+    const answerTable = getTableConfig(schema.studentAnswers);
+    const optionForeignKey = answerTable.foreignKeys.find(
+      (foreignKey) =>
+        foreignKey.getName() === "fk_student_answers_question_option",
+    );
+
+    expect(optionForeignKey?.reference().columns).toHaveLength(3);
+    expect(optionForeignKey?.reference().foreignColumns).toHaveLength(3);
+  });
+
+  it("models global and school session scope explicitly", () => {
+    const table = getTableConfig(schema.userSessions);
+    const columns = new Map(
+      table.columns.map((column) => [column.name, column]),
+    );
+
+    expect(columns.get("school_id")?.notNull).toBe(false);
+    expect(columns.get("session_scope")?.notNull).toBe(true);
+    expect(columns.get("token_hash")?.notNull).toBe(true);
+    expect(columns.get("revoked_at")).toBeDefined();
+    expect(table.checks.map((item) => item.name)).toContain(
+      "user_sessions_scope_school_consistent",
+    );
+  });
+
+  it("preserves school membership integrity without cascading session history", () => {
+    const table = getTableConfig(schema.userSessions);
+    const membershipForeignKey = table.foreignKeys.find(
+      (item) => item.getName() === "fk_user_sessions_school_member",
+    );
+    const reference = membershipForeignKey?.reference();
+
+    expect(reference?.columns).toHaveLength(2);
+    expect(reference?.foreignColumns).toHaveLength(2);
+    expect(membershipForeignKey?.onDelete).toBe("restrict");
+  });
+
+  it("requires unique token hashes and consistent revocation state", () => {
+    const table = getTableConfig(schema.userSessions);
+
+    expect(
+      table.indexes.some(
+        (item) =>
+          item.config.name === "uq_user_sessions_token_hash" &&
+          item.config.unique,
+      ),
+    ).toBe(true);
+    expect(table.checks.map((item) => item.name)).toContain(
+      "user_sessions_revocation_consistent",
+    );
+    expect(table.checks.map((item) => item.name)).toContain(
+      "user_sessions_status_valid",
+    );
+  });
+});

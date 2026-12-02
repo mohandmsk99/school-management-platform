@@ -5,18 +5,25 @@
   "type": "module",
   "main": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./schema": "./src/schema/index.ts"
   },
   "dependencies": {
-    "drizzle-orm": "0.44.5"
+    "drizzle-orm": "0.44.5",
+    "postgres": "3.4.7"
   },
   "devDependencies": {
+    "@types/node": "22.14.0",
+    "dotenv": "16.4.7",
     "drizzle-kit": "0.31.1",
-    "typescript": "5.8.3"
+    "typescript": "5.8.3",
+    "vitest": "3.1.1"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate --config=drizzle.config.ts",
+    "db:migrate": "drizzle-kit migrate --config=drizzle.config.ts",
+    "db:check": "drizzle-kit check --config=drizzle.config.ts"
   }
 }
