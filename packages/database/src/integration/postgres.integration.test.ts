@@ -174,7 +174,10 @@ describe.skipIf(!databaseUrl)(
           IF version_is_published THEN
             RAISE EXCEPTION 'options of published question versions are immutable';
           END IF;
-          RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+          IF TG_OP = 'DELETE' THEN
+            RETURN OLD;
+          END IF;
+          RETURN NEW;
         END;
         $$;
 
