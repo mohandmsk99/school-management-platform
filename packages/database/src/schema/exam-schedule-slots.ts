@@ -35,11 +35,7 @@ export const examScheduleSlots = pgTable(
     foreignKey({
       name: "fk_exam_schedule_slots_exam_assignment",
       columns: [table.schoolId, table.examId, table.teacherAssignmentId],
-      foreignColumns: [
-        exams.schoolId,
-        exams.id,
-        exams.teacherAssignmentId,
-      ],
+      foreignColumns: [exams.schoolId, exams.id, exams.teacherAssignmentId],
     }).onDelete("restrict"),
     foreignKey({
       name: "fk_exam_schedule_slots_classroom_assignment",
