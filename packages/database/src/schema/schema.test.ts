@@ -20,6 +20,7 @@ describe("database schema baseline", () => {
       "exam_question_version_options",
       "exam_question_versions",
       "exam_questions",
+      "exam_schedule_slots",
       "exam_settings",
       "exams",
       "file_attachments",
@@ -151,6 +152,26 @@ describe("database schema baseline", () => {
 
     expect(presentedOptionForeignKey?.reference().columns).toHaveLength(7);
     expect(presentedOptionForeignKey?.reference().foreignColumns).toHaveLength(7);
+  });
+
+  it("ties a fixed exam schedule to its own teacher assignment and classroom", () => {
+    const table = getTableConfig(schema.examScheduleSlots);
+    const examAssignmentForeignKey = table.foreignKeys.find(
+      (item) =>
+        item.getName() === "fk_exam_schedule_slots_exam_assignment",
+    );
+    const classroomAssignmentForeignKey = table.foreignKeys.find(
+      (item) =>
+        item.getName() === "fk_exam_schedule_slots_classroom_assignment",
+    );
+
+    expect(examAssignmentForeignKey?.reference().columns).toHaveLength(3);
+    expect(examAssignmentForeignKey?.reference().foreignColumns).toHaveLength(3);
+    expect(classroomAssignmentForeignKey?.reference().columns).toHaveLength(4);
+    expect(classroomAssignmentForeignKey?.reference().foreignColumns).toHaveLength(4);
+    expect(table.checks.map((item) => item.name)).toContain(
+      "exam_schedule_slots_interval_valid",
+    );
   });
 
   it("models timed and untimed exams as mutually exclusive states", () => {
