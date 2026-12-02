@@ -27,7 +27,7 @@ describe.skipIf(!databaseUrl)("two-session exam publication concurrency", () => 
     const deadline = Date.now() + 5000;
     while (Date.now() < deadline) {
       const rows = await observerDb()`
-        SELECT wait_event_type
+        SELECT application_name, wait_event_type, query
         FROM pg_stat_activity
         WHERE application_name = ${applicationName}
           AND wait_event_type = 'Lock'
@@ -36,7 +36,14 @@ describe.skipIf(!databaseUrl)("two-session exam publication concurrency", () => 
       if (rows.length > 0) return;
       await new Promise((resolve) => setTimeout(resolve, 25));
     }
-    throw new Error(`Timed out waiting for PostgreSQL lock: ${applicationName}`);
+    const activity = await observerDb()`
+      SELECT application_name, state, wait_event_type, query
+      FROM pg_stat_activity
+      WHERE application_name = ${applicationName}
+    `;
+    throw new Error(
+      `Timed out waiting for PostgreSQL lock: ${applicationName}; activity: ${JSON.stringify(activity)}`,
+    );
   };
 
   beforeAll(async () => {
@@ -247,7 +254,7 @@ describe.skipIf(!databaseUrl)("two-session exam publication concurrency", () => 
       WHERE id = '82000000-0000-4000-8000-000000000001'
     `;
     expect(rows[0]?.published).toBe(true);
-  });
+  }, 15000);
 
   it("rejects an option mutation waiting behind a committed publication", async () => {
     await publisherDb().unsafe("BEGIN");
@@ -278,5 +285,5 @@ describe.skipIf(!databaseUrl)("two-session exam publication concurrency", () => 
       WHERE question_version_id = '82000000-0000-4000-8000-000000000002'
     `;
     expect(rows[0]?.count).toBe(2);
-  });
+  }, 15000);
 });
