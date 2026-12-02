@@ -102,7 +102,7 @@ CREATE OR REPLACE FUNCTION app_private.guard_exam_schedule_slot_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = pg_catalog
-AS $
+AS $$
 DECLARE
   target_school_id uuid;
   target_exam_id uuid;
@@ -156,7 +156,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 
 DROP TRIGGER IF EXISTS trg_exam_schedule_slot_mutation
   ON public.exam_schedule_slots;
