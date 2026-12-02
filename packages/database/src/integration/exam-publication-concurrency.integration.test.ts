@@ -234,14 +234,12 @@ describe.skipIf(!databaseUrl)(
       return { promise, resolve };
     };
 
-    it(
-      "serializes option insertion before publication",
-      async () => {
-        const mutationReady = deferred();
-        const allowMutationCommit = deferred();
+    it("serializes option insertion before publication", async () => {
+      const mutationReady = deferred();
+      const allowMutationCommit = deferred();
 
-        const mutation = mutatorDb().begin(async (tx) => {
-          await tx.unsafe(`
+      const mutation = mutatorDb().begin(async (tx) => {
+        await tx.unsafe(`
             INSERT INTO exam_question_version_options VALUES
               (
                 '83000000-0000-4000-8000-000000000001',
@@ -255,74 +253,68 @@ describe.skipIf(!databaseUrl)(
                 'Distractor',
                 false
               )
-          `);
-          mutationReady.resolve();
-          await allowMutationCommit.promise;
-        });
+        `);
+        mutationReady.resolve();
+        await allowMutationCommit.promise;
+      });
 
-        await mutationReady.promise;
-        const publish = publisherDb().begin(async (tx) => {
-          await tx.unsafe(`
+      await mutationReady.promise;
+      const publish = publisherDb().begin(async (tx) => {
+        await tx.unsafe(`
             SELECT publish_question_version(
               '82000000-0000-4000-8000-000000000001'
             )
-          `);
-        });
+        `);
+      });
 
-        await waitForLock("exam_concurrency_publisher");
-        allowMutationCommit.resolve();
-        await Promise.all([mutation, publish]);
+      await waitForLock("exam_concurrency_publisher");
+      allowMutationCommit.resolve();
+      await Promise.all([mutation, publish]);
 
-        const rows = await observerDb()`
+      const rows = await observerDb()`
           SELECT published FROM exam_question_versions
           WHERE id = '82000000-0000-4000-8000-000000000001'
-        `;
-        expect(rows[0]?.published).toBe(true);
-      },
-      15000,
-    );
+      `;
+      expect(rows[0]?.published).toBe(true);
+    }, 15000);
 
-    it(
-      "rejects an option mutation after publication",
-      async () => {
-        const publicationReady = deferred();
-        const allowPublicationCommit = deferred();
+    it("rejects an option mutation after publication", async () => {
+      const publicationReady = deferred();
+      const allowPublicationCommit = deferred();
 
-        const publish = publisherDb().begin(async (tx) => {
-          await tx.unsafe(`
+      const publish = publisherDb().begin(async (tx) => {
+        await tx.unsafe(`
             SELECT publish_question_version(
               '82000000-0000-4000-8000-000000000002'
             )
-          `);
-          publicationReady.resolve();
-          await allowPublicationCommit.promise;
-        });
+        `);
+        publicationReady.resolve();
+        await allowPublicationCommit.promise;
+      });
 
-        await publicationReady.promise;
-        const mutation = mutatorDb().begin(async (tx) => {
-          await tx.unsafe(`
+      await publicationReady.promise;
+      const mutation = mutatorDb().begin(async (tx) => {
+        await tx.unsafe(`
             INSERT INTO exam_question_version_options VALUES (
               '83000000-0000-4000-8000-000000000005',
               '82000000-0000-4000-8000-000000000002',
               'Late option',
               false
             )
-          `);
-        });
+        `);
+      });
 
-        await waitForLock("exam_concurrency_mutator");
-        allowPublicationCommit.resolve();
-        await publish;
-        await expect(mutation).rejects.toThrow(/immutable/);
+      await waitForLock("exam_concurrency_mutator");
+      allowPublicationCommit.resolve();
+      await publish;
+      await expect(mutation).rejects.toThrow(/immutable/);
 
-        const rows = await observerDb()`
+      const rows = await observerDb()`
           SELECT count(*)::int AS count
           FROM exam_question_version_options
           WHERE question_version_id = '82000000-0000-4000-8000-000000000002'
-        `;
-        expect(rows[0]?.count).toBe(2);
-      },
-      15000,
-    );
+      `;
+      expect(rows[0]?.count).toBe(2);
+    }, 15000);
   },
 );
