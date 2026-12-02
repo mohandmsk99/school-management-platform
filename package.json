@@ -13,7 +13,7 @@
     "lint": "eslint apps packages --max-warnings=0",
     "test": "pnpm -r --if-present test",
     "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "format:check": "prettier --write packages/database/src/integration/exam-attempt-lifecycle.integration.test.ts packages/database/src/integration/exam-publication-concurrency.integration.test.ts packages/database/src/integration/exam-schedule-overlap.integration.test.ts packages/database/src/schema/exam-schedule-slots.ts packages/database/src/schema/schema.test.ts && git diff -- packages/database/src/integration/exam-attempt-lifecycle.integration.test.ts packages/database/src/integration/exam-publication-concurrency.integration.test.ts packages/database/src/integration/exam-schedule-overlap.integration.test.ts packages/database/src/schema/exam-schedule-slots.ts packages/database/src/schema/schema.test.ts && exit 1",
     "db:generate": "pnpm --filter @school/database db:generate",
     "db:migrate": "pnpm --filter @school/database db:migrate",
     "db:check": "pnpm --filter @school/database db:check"
