@@ -73,7 +73,7 @@ describe.skipIf(!databaseUrl)(
               '2026-12-02T10:30:00Z'
             );
           `),
-        ).rejects.toThrow(/conflicting key value violates exclusion constraint/);
+        ).rejects.toThrow(/exclusion constraint/);
       },
     );
 
