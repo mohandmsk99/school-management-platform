@@ -152,7 +152,9 @@ describe.skipIf(!databaseUrl)(
           SELECT question_id INTO target_question_id
           FROM exam_question_versions
           WHERE id = target_version_id;
-          IF NOT FOUND THEN RAISE EXCEPTION 'question version does not exist'; END IF;
+          IF NOT FOUND THEN
+            RAISE EXCEPTION 'question version does not exist';
+          END IF;
           PERFORM 1 FROM exam_questions
           WHERE id = target_question_id
           FOR UPDATE;
@@ -227,74 +229,76 @@ describe.skipIf(!databaseUrl)(
     it(
       "serializes option insertion before publication and publishes the committed option set",
       async () => {
-      await mutatorDb().unsafe("BEGIN");
-      await mutatorDb().unsafe(`
-        INSERT INTO exam_question_version_options VALUES
-          (
-            '83000000-0000-4000-8000-000000000001',
-            '82000000-0000-4000-8000-000000000001',
-            'Correct',
-            true
-          ),
-          (
-            '83000000-0000-4000-8000-000000000002',
-            '82000000-0000-4000-8000-000000000001',
-            'Distractor',
-            false
+        await mutatorDb().unsafe("BEGIN");
+        await mutatorDb().unsafe(`
+          INSERT INTO exam_question_version_options VALUES
+            (
+              '83000000-0000-4000-8000-000000000001',
+              '82000000-0000-4000-8000-000000000001',
+              'Correct',
+              true
+            ),
+            (
+              '83000000-0000-4000-8000-000000000002',
+              '82000000-0000-4000-8000-000000000001',
+              'Distractor',
+              false
+            )
+        `);
+
+        await publisherDb().unsafe("BEGIN");
+        const publish = publisherDb().unsafe(`
+          SELECT publish_question_version(
+            '82000000-0000-4000-8000-000000000001'
           )
-      `);
+        `);
+        await waitForLock("exam_concurrency_publisher");
+        await mutatorDb().unsafe("COMMIT");
+        await publish;
+        await publisherDb().unsafe("COMMIT");
 
-      await publisherDb().unsafe("BEGIN");
-      const publish = publisherDb().unsafe(`
-        SELECT publish_question_version(
-          '82000000-0000-4000-8000-000000000001'
-        )
-      `);
-      await waitForLock("exam_concurrency_publisher");
-      await mutatorDb().unsafe("COMMIT");
-      await publish;
-      await publisherDb().unsafe("COMMIT");
-
-      const rows = await observerDb()`
-        SELECT published FROM exam_question_versions
-        WHERE id = '82000000-0000-4000-8000-000000000001'
-      `;
-      expect(rows[0]?.published).toBe(true);
-    }, 15000);
+        const rows = await observerDb()`
+          SELECT published FROM exam_question_versions
+          WHERE id = '82000000-0000-4000-8000-000000000001'
+        `;
+        expect(rows[0]?.published).toBe(true);
+      },
+      15000,
+    );
 
     it(
       "rejects an option mutation waiting behind a committed publication",
       async () => {
-      await publisherDb().unsafe("BEGIN");
-      await publisherDb().unsafe(`
-        SELECT publish_question_version(
-          '82000000-0000-4000-8000-000000000002'
-        )
-      `);
+        await publisherDb().unsafe("BEGIN");
+        await publisherDb().unsafe(`
+          SELECT publish_question_version(
+            '82000000-0000-4000-8000-000000000002'
+          )
+        `);
 
-      await mutatorDb().unsafe("BEGIN");
-      const mutation = mutatorDb().unsafe(`
-        INSERT INTO exam_question_version_options VALUES (
-          '83000000-0000-4000-8000-000000000005',
-          '82000000-0000-4000-8000-000000000002',
-          'Late option',
-          false
-        )
-      `);
-      await waitForLock("exam_concurrency_mutator");
-      await publisherDb().unsafe("COMMIT");
+        await mutatorDb().unsafe("BEGIN");
+        const mutation = mutatorDb().unsafe(`
+          INSERT INTO exam_question_version_options VALUES (
+            '83000000-0000-4000-8000-000000000005',
+            '82000000-0000-4000-8000-000000000002',
+            'Late option',
+            false
+          )
+        `);
+        await waitForLock("exam_concurrency_mutator");
+        await publisherDb().unsafe("COMMIT");
 
-      await expect(mutation).rejects.toThrow(/immutable/);
-      await mutatorDb().unsafe("ROLLBACK");
+        await expect(mutation).rejects.toThrow(/immutable/);
+        await mutatorDb().unsafe("ROLLBACK");
 
-      const rows = await observerDb()`
-        SELECT count(*)::int AS count
-        FROM exam_question_version_options
-        WHERE question_version_id = '82000000-0000-4000-8000-000000000002'
-      `;
-      expect(rows[0]?.count).toBe(2);
+        const rows = await observerDb()`
+          SELECT count(*)::int AS count
+          FROM exam_question_version_options
+          WHERE question_version_id = '82000000-0000-4000-8000-000000000002'
+        `;
+        expect(rows[0]?.count).toBe(2);
       },
-    15000,
-  );
+      15000,
+    );
   },
 );
