@@ -355,7 +355,21 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
         [attemptId],
       ),
     ).rejects.toThrow(/attempt cannot expire before its deadline/);
-    await db().unsafe("SELECT pg_sleep(1.1)");
+    await db().unsafe(
+      `ALTER TABLE ${schemaName}.exam_attempts
+       DISABLE TRIGGER trg_exam_attempt_transition`,
+    );
+    await db().unsafe(
+      `UPDATE ${schemaName}.exam_attempts
+       SET started_at = started_at - interval '61 seconds',
+           expires_at = expires_at - interval '61 seconds'
+       WHERE id = $1`,
+      [attemptId],
+    );
+    await db().unsafe(
+      `ALTER TABLE ${schemaName}.exam_attempts
+       ENABLE TRIGGER trg_exam_attempt_transition`,
+    );
     await db().unsafe(
       `UPDATE ${schemaName}.exam_attempts SET status = 'expired' WHERE id = $1`,
       [attemptId],
