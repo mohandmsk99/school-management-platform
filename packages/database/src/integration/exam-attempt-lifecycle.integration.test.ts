@@ -278,23 +278,20 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
     }
   });
 
-  it(
-    "creates an attempt from an active enrollment and snapshots total marks",
-    async () => {
-      const rows = await callStart(db(), ids.enrollment);
-      const attemptId = rows[0]?.attempt_id;
-      const attempts = await db().unsafe(
-        `SELECT status, attempt_number, total_marks_snapshot
-         FROM ${schemaName}.exam_attempts WHERE id = $1`,
-        [attemptId],
-      );
-      expect(attempts[0]).toMatchObject({
-        status: "in_progress",
-        attempt_number: 1,
-        total_marks_snapshot: "20",
-      });
-    },
-  );
+  it("creates an attempt from an active enrollment and snapshots total marks", async () => {
+    const rows = await callStart(db(), ids.enrollment);
+    const attemptId = rows[0]?.attempt_id;
+    const attempts = await db().unsafe(
+      `SELECT status, attempt_number, total_marks_snapshot
+       FROM ${schemaName}.exam_attempts WHERE id = $1`,
+      [attemptId],
+    );
+    expect(attempts[0]).toMatchObject({
+      status: "in_progress",
+      attempt_number: 1,
+      total_marks_snapshot: "20",
+    });
+  });
 
   it("rejects attempts when the school is suspended", async () => {
     await db().unsafe(
@@ -312,13 +309,7 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
       `INSERT INTO ${schemaName}.student_enrollments
         (id, school_id, academic_year_id, classroom_id, member_id, status)
        VALUES ($1, $2, $3, $4, $5, 'withdrawn')`,
-      [
-        inactiveEnrollment,
-        ids.school,
-        ids.year,
-        ids.classroom,
-        ids.student,
-      ],
+      [inactiveEnrollment, ids.school, ids.year, ids.classroom, ids.student],
     );
     await expect(callStart(db(), inactiveEnrollment)).rejects.toThrow(
       /enrollment is not active/,
@@ -419,13 +410,7 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
       `INSERT INTO ${schemaName}.student_enrollments
         (id, school_id, academic_year_id, classroom_id, member_id, status)
        VALUES ($1, $2, $3, $4, $5, 'active')`,
-      [
-        secondEnrollment,
-        ids.school,
-        ids.year,
-        ids.classroom,
-        secondStudent,
-      ],
+      [secondEnrollment, ids.school, ids.year, ids.classroom, secondStudent],
     );
 
     observer = postgres(databaseUrl!, {
