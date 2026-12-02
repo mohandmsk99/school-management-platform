@@ -90,6 +90,16 @@ Candidate SQL is stored at
   allocation. The exam, assignment, enrollment, membership, schedule, and
   settings rows are locked in a documented order.
 - A total-marks snapshot copied from the exam into each attempt at creation.
+- A duration snapshot copied at attempt start: timed attempts store their exact
+  duration in minutes and a server-computed `expires_at`; untimed attempts store
+  both fields as `NULL`.
+- Immutable duration/deadline snapshots and server-side expiry enforcement:
+  attempts cannot be expired early, nor submitted after their deadline; an
+  expired attempt is finalized with a database-generated submission timestamp.
+- Candidate timing semantics: the duration countdown starts at attempt creation.
+  A fixed schedule slot gates the start time but does not shorten the duration;
+  availability windows remain a separate gate. This policy is documented for
+  review and must be confirmed before migration.
 - A school-active check before attempt creation.
 - A state-transition trigger: in-progress attempts can be submitted, expired,
   disconnected-submitted, or cancelled; finalized attempts can then be graded.
@@ -115,8 +125,8 @@ A new disposable integration fixture,
 `src/integration/exam-attempt-lifecycle.integration.test.ts`, applies the
 candidate SQL inside a uniquely named test schema and covers attempt creation,
 school and enrollment eligibility, total-marks snapshots, state transitions,
-scoring policy locking, cancelled-attempt quota treatment, and two-session
-quota serialization. The API must call the start function and materialize
+scoring policy locking, cancelled-attempt quota treatment, two-session
+quota serialization, timed/untimed duration snapshots, and deadline enforcement. The API must call the start function and materialize
 attempt-question/option snapshots in the same surrounding transaction; a
 standalone autocommit call would create an attempt without its presentation
 snapshot. The fixture remains a focused SQL contract, not a full migration
@@ -138,8 +148,9 @@ Latest completed dedicated PostgreSQL 16 run: `46838012531`.
 - TypeScript, lint, general tests, and build passed in that run.
 - The formatter diagnostic identified exact Prettier rewrites in five files.
   Those rewrites have been applied and the normal `prettier --check .` command
-  restored. A fresh CI run for the formatted commit is queued; it is not yet
-  recorded as green.
+  restored. A fresh CI run for the formatting-only repair was superseded by subsequent
+  commits; the current run validates the duration-snapshot implementation and
+  is still in progress. No green result is claimed yet.
 
 The first concurrency attempts exposed two fixture problems: raw transaction
 commands did not reliably pin a session, and short idle timeouts could reset
@@ -190,6 +201,6 @@ has been migrated and validated end to end.
 - No merge or deployment performed.
 - PR #4 remains Draft.
 
-Next implementation unit: confirm fully green CI for the formatted commit,
-then add effective duration/expiry snapshots and complete the trusted-role,
-audit, and transaction-boundary contracts before any migration proposal.
+Next implementation unit: finish CI validation for the duration/expiry
+snapshot work, then complete the trusted-role, audit, and transaction-boundary
+contracts before any migration proposal.
