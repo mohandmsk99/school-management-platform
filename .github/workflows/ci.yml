@@ -1,0 +1,11 @@
+name: Manual workflow test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm GitHub Actions works
+        run: echo "GitHub Actions manual workflow is working"
