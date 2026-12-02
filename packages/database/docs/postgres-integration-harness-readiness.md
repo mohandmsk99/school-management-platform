@@ -1,13 +1,15 @@
 # PostgreSQL Integration Harness — Initial Readiness
 
-Status: initial disposable PostgreSQL CI smoke harness implemented; schema-level integration coverage is not yet implemented.
+Status: disposable PostgreSQL CI harness and initial exam relationship fixtures implemented; the fixture remains a candidate design test, not proof that the live or Drizzle schema implements these constraints.
 
 ## Implemented on the review branch
 
 - GitHub Actions provisions a fresh PostgreSQL 16 service container for the database integration job.
 - The service has a health check and a dedicated test-only database/user/password.
 - The database package exposes `test:integration`.
-- The smoke test uses only `TEST_DATABASE_URL`, opens a PostgreSQL connection, executes a parameterized query, and exercises transactional temporary-table DDL/DML.
+- The integration suite uses only `TEST_DATABASE_URL`, opens a PostgreSQL connection, executes parameterized queries, and exercises transactional temporary-table DDL/DML.
+- A disposable exam fixture tests school-scoped composite references, enrollment-to-exam class/year/member binding, attempt-question version binding, option-to-version binding, duplicate answers, and immutability of published versions/options.
+- Negative cases include cross-class enrollment, cross-school answer references, a selected option from another version, and an answer version different from the version presented in its attempt.
 - Pushes to `review/**` now trigger CI so this review branch is continuously checked.
 - The integration job is separate from the ordinary quality job.
 
@@ -20,16 +22,15 @@ Status: initial disposable PostgreSQL CI smoke harness implemented; schema-level
 
 ## Important limitation
 
-These are infrastructure smoke tests, not exam schema acceptance tests. They prove the CI runner can start PostgreSQL and the test process can connect and use a transaction. They do not yet prove the Drizzle schema, composite foreign keys, RLS, trigger behavior, immutable question versions, enrollment constraints, concurrency rules, or exam service transactions.
+These tests execute real PostgreSQL constraints and triggers, but the exam tables are created as a test-only fixture inside the suite. They validate the candidate relational contract, not the current Drizzle declarations or either live Neon branch. They do not yet prove RLS, the actual candidate migration, transaction/concurrency rules, publication cardinality, active-enrollment authorization, or exam service transactions.
 
 ## Next implementation steps
 
 1. Build a disposable test schema from reviewed, explicit test DDL or a reviewed migration fixture; never point this process at Neon.
-2. Add positive and negative tests for composite foreign keys and tenant isolation.
-3. Add tests for immutable published question versions and version-bound answer options.
-4. Add tests for enrollment-to-exam class/year/member consistency.
-5. Add transaction/concurrency tests for attempt limits and question publication.
-6. Add service-level authorization tests after the application services exist.
+2. Extend positive and negative composite-FK tests against the fixture and later run the same contract against the reviewed candidate schema.
+3. Add publication cardinality and concurrent publication tests.
+4. Add active-enrollment authorization and concurrent attempt-limit tests when the service transaction exists.
+5. Add service-level authorization tests after the application services exist.
 7. Keep CI green as a gate before any migration is considered for a disposable Neon branch.
 
 ## Current safety status
