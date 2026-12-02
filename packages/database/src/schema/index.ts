@@ -21,6 +21,7 @@ export { examQuestions } from "./exam-questions.js";
 export { examQuestionVersions } from "./exam-question-versions.js";
 export { examQuestionVersionOptions } from "./exam-question-version-options.js";
 export { examSettings } from "./exam-settings.js";
+export { examScheduleSlots } from "./exam-schedule-slots.js";
 export { exams } from "./exams.js";
 export { fileAttachments } from "./file-attachments.js";
 export { notifications } from "./notifications.js";
@@ -53,6 +54,7 @@ import { examQuestions } from "./exam-questions.js";
 import { examQuestionVersions } from "./exam-question-versions.js";
 import { examQuestionVersionOptions } from "./exam-question-version-options.js";
 import { examSettings } from "./exam-settings.js";
+import { examScheduleSlots } from "./exam-schedule-slots.js";
 import { exams } from "./exams.js";
 import { fileAttachments } from "./file-attachments.js";
 import { notifications } from "./notifications.js";
@@ -86,6 +88,7 @@ export const schema = {
   examQuestionVersions,
   examQuestionVersionOptions,
   examSettings,
+  examScheduleSlots,
   exams,
   fileAttachments,
   notifications,
