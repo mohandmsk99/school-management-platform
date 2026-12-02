@@ -46,7 +46,9 @@ describe.skipIf(!databaseUrl)(
       if (client) await client.end({ timeout: 5 });
     });
 
-    it("rejects an overlapping interval in the same school, year, and classroom", async () => {
+    it(
+    "rejects an overlapping interval in the same school, year, and classroom",
+    async () => {
       await db().unsafe(`
         INSERT INTO exam_schedule_slots VALUES (
           '40000000-0000-4000-8000-000000000001',
@@ -97,7 +99,9 @@ describe.skipIf(!databaseUrl)(
       expect(rows[0]?.count).toBe(3);
     });
 
-    it("allows overlapping intervals in another classroom or school", async () => {
+    it(
+    "allows overlapping intervals in another classroom or school",
+    async () => {
       await db().unsafe(`
         INSERT INTO exam_schedule_slots VALUES
           (
@@ -122,7 +126,9 @@ describe.skipIf(!databaseUrl)(
       expect(rows[0]?.count).toBe(5);
     });
 
-    it("rejects empty or reversed intervals before exclusion comparison", async () => {
+    it(
+    "rejects empty or reversed intervals before exclusion comparison",
+    async () => {
       await expect(db().unsafe(`
         INSERT INTO exam_schedule_slots VALUES (
           '40000000-0000-4000-8000-000000000007',
@@ -133,5 +139,7 @@ describe.skipIf(!databaseUrl)(
           '2026-12-02T10:00:00Z'
         );
       `)).rejects.toThrow(/check constraint/);
-    });
-});
+      },
+  );
+  },
+);
