@@ -44,7 +44,10 @@ export const examQuestionVersionOptions = pgTable(
         examQuestionVersions.id,
       ],
     }).onDelete("restrict"),
-    check("exam_question_version_options_order_valid", sql`${table.optionOrder} > 0`),
+    check(
+      "exam_question_version_options_order_valid",
+      sql`${table.optionOrder} > 0`,
+    ),
     check(
       "exam_question_version_options_text_valid",
       sql`length(trim(${table.optionText})) > 0`,
