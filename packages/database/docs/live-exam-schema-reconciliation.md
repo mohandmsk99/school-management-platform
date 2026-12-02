@@ -98,3 +98,14 @@ This is materially stronger than Production for exam/question/option consistency
 5. Prepare a non-destructive migration proposal and rollback plan only after the target model is signed off.
 
 **Disposition:** Live verification confirms the Development schema is the stronger starting point, but the branches are not converged and Production is materially weaker for answer integrity. Keep both shared branches unchanged.
+
+
+## 7. Additional application/schema cross-check
+
+The Drizzle declarations on the reviewed feature ref match the stronger Development-style composite answer relationships, including the three-column answer→attempt/exam, answer→exam/question, and answer→question/option keys. They do not match Production's weaker answer constraints.
+
+The current Drizzle `exam_attempts` model also references `school_members` only. It does not bind an attempt to a specific `student_enrollments` row, classroom, or academic year. The `exams` model binds to a teacher assignment, but a foreign key alone does not prove that the assignment is still active or that its teacher role remains valid. These are explicit authorization/business-integrity gates, not facts guaranteed by the present schema.
+
+The schema test currently verifies that selected composite foreign keys have the expected number of columns. It does not execute SQL against PostgreSQL, validate actual rejection behavior, enforce question option cardinality, or test enrollment/role authorization. Treat it as a structural unit test only.
+
+Repository source inventory on this ref contains only scaffold API, web, Telegram bot, and worker files; there are no exam services or controllers to search for consumers of Production-only duplicated settings. Therefore, before any future application implementation, the target schema and API contracts can be designed cleanly, but a claim that existing production code has no references cannot be made from this repository state.
