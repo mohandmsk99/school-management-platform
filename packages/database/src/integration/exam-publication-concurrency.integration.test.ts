@@ -293,5 +293,8 @@ describe.skipIf(!databaseUrl)(
         WHERE question_version_id = '82000000-0000-4000-8000-000000000002'
       `;
       expect(rows[0]?.count).toBe(2);
-    }, 15000);
-});
+      },
+    15000,
+  );
+  },
+);
