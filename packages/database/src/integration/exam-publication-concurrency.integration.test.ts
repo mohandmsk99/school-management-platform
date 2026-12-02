@@ -50,19 +50,19 @@ describe.skipIf(!databaseUrl)("two-session exam publication concurrency", () => 
     observer = postgres(databaseUrl!, {
       max: 1,
       connect_timeout: 5,
-      idle_timeout: 5,
+      idle_timeout: 0,
       prepare: false,
     });
     mutator = postgres(databaseUrl!, {
       max: 1,
       connect_timeout: 5,
-      idle_timeout: 5,
+      idle_timeout: 0,
       prepare: false,
     });
     publisher = postgres(databaseUrl!, {
       max: 1,
       connect_timeout: 5,
-      idle_timeout: 5,
+      idle_timeout: 0,
       prepare: false,
     });
 
