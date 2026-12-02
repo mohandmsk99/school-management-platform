@@ -1,6 +1,6 @@
 # Exam Drizzle Implementation Gap Analysis
 
-Status: source-level review; documentation update only. No Drizzle schema, migration, CI workflow, or Neon branch changed in this step.
+Status: review-branch schema implementation in progress. Drizzle mappings and structural tests have changed on this branch; no migration has been generated or executed, and no Neon branch has changed.
 
 Review ref: `review/phase-54-49-exam-answer-reconciliation`
 Reviewed head before this documentation update: `f7700366edf7579906b105eaa7a86096371e2dee`.
@@ -106,18 +106,18 @@ The first source-mapping slice has now been implemented on this review branch:
 - `student_answers` now references an option snapshot actually presented in that attempt, which itself is constrained to the exact question version.
 - `exams` now distinguishes timed and untimed duration with a paired CHECK contract.
 - `exam_settings` now models finite/unlimited attempt limits and highest/latest/average scoring (default latest).
+- Added `exam_schedule_slots` with exact exam-to-teacher-assignment and teacher-assignment-to-classroom composite references, plus a valid interval check. Separate unique candidate keys support these references.
 - Added structural schema assertions for these composite relationships.
 
-This is an implementation slice, not a completed exam schema. The legacy `question_options` mapping remains temporarily present pending an explicit compatibility/removal decision. Attempt-state transition enforcement, scoring-policy lock after first attempt, question publication SQL/immutability, active-enrollment eligibility, and fixed classroom scheduling are not yet fully implemented in the Drizzle/SQL source.
+This is an implementation slice, not a completed exam schema. The legacy `question_options` mapping remains temporarily present pending an explicit compatibility/removal decision. Attempt-state transition enforcement, scoring-policy lock after first attempt, question publication SQL/immutability, active-enrollment eligibility, and exclusion-based schedule overlap prevention are not yet implemented in reviewed migration SQL. The schedule table is only the relational mapping; it does not itself prevent overlapping intervals.
 
-The source mapping currently contains four new exam tables in addition to the pre-existing tables. The PostgreSQL integration fixtures still represent test-only target behavior. The new Drizzle mapping has not yet been proven by a generated migration or a clean disposable-database application. Do not infer migration readiness from TypeScript or structural tests alone.
+The source mapping currently contains five new exam tables in addition to the pre-existing tables. The PostgreSQL integration fixtures still represent test-only target behavior. The new Drizzle mapping has not yet been proven by a generated migration or a clean disposable-database application. Do not infer migration readiness from TypeScript or structural tests alone.
 
 ## 9. Safety status
 
-- This update changes documentation on the review branch only.
-- No Drizzle schema source changed in this step.
+- Drizzle schema mappings, structural tests, and documentation changed on the review branch only.
 - No migration generated or executed.
 - No Neon SQL, DDL, DML, grants, RLS, triggers, functions, roles, or data changed.
 - No merge or deployment performed.
 
-Next implementation unit: validate this Drizzle mapping with the repository's full CI and a disposable PostgreSQL schema, then close the remaining settings, publication, and scheduling contracts before the two-session concurrency suite.
+Next implementation unit: run the full CI against this review branch, then implement and test reviewed SQL invariants (including a PostgreSQL exclusion constraint for classroom schedule overlap) on disposable PostgreSQL. Follow with the two-session concurrency suite.
