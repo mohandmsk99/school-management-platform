@@ -54,12 +54,12 @@ BEGIN
   END IF;
 
   IF NEW.status = OLD.status THEN
+    IF OLD.status = 'graded' THEN
+      RAISE EXCEPTION 'graded exam attempts are immutable';
+    END IF;
     IF NEW.submitted_at IS DISTINCT FROM OLD.submitted_at
       OR NEW.earned_marks IS DISTINCT FROM OLD.earned_marks THEN
       RAISE EXCEPTION 'attempt submission and grading fields require a state transition';
-    END IF;
-    IF OLD.status = 'graded' THEN
-      RAISE EXCEPTION 'graded exam attempts are immutable';
     END IF;
     RETURN NEW;
   END IF;
