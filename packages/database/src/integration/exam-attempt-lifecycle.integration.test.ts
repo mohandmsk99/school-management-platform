@@ -88,6 +88,10 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
 
     await db().unsafe(`CREATE SCHEMA ${schemaName}`);
     await db().unsafe(`
+      CREATE TABLE ${schemaName}.schools (
+        id uuid PRIMARY KEY,
+        status text NOT NULL
+      );
       CREATE TABLE ${schemaName}.exams (
         id uuid PRIMARY KEY,
         school_id uuid NOT NULL,
@@ -197,6 +201,11 @@ describe.skipIf(!databaseUrl)("exam attempt lifecycle SQL contract", () => {
       );
     await db().unsafe(scopedSql);
 
+    await db().unsafe(
+      `INSERT INTO ${schemaName}.schools (id, status)
+       VALUES ($1, 'active')`,
+      [ids.school],
+    );
     await db().unsafe(
       `INSERT INTO ${schemaName}.exams
         (id, school_id, teacher_assignment_id, status, total_marks)
