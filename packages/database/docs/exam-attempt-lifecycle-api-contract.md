@@ -4,6 +4,7 @@ Status: design-only contract. No database functions, roles, grants, policies,
 triggers, or Neon settings are changed by this document.
 
 Related design:
+
 - [Privilege matrix](./exam-attempt-privilege-matrix.md)
 - Candidate SQL: `../sql/phase-54-49-exam-attempt-lifecycle.sql`
 
@@ -62,7 +63,7 @@ variable or claim that current application roles satisfy it.
   `SKIP LOCKED`; cap and validate batch size.
 - Recheck `expires_at <= clock_timestamp()` after acquiring each row lock.
 - Only timed attempts with a non-null deadline can expire through this path.
-- Set `expired` and server-generated `submitted_at`/ `updated_at`.
+- Set `expired` and server-generated `submitted_at`/`updated_at`.
 - Do not accept a caller-provided time, target status, actor member, or marks.
 - The worker cannot grade, cancel, submit, or alter answers through this
   function.
