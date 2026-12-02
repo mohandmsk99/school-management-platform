@@ -111,56 +111,91 @@ variable or claim that current application roles satisfy it.
 - The attempt deadline begins only after required locks and start-window
   rechecks complete, as specified by the current candidate SQL.
 
-## 3. Transactional audit requirement
+## 3. Approved security audit-chain contract
 
-Every successful start, submission, disconnect finalization, expiry, grading,
-and (once approved) cancellation must append exactly one corresponding event
-to the approved append-only security log chain in the same transaction as the
-attempt mutation. If either write fails, both must roll back.
+The previously approved design is binding for this feature:
 
-The existing `audit_logs` Drizzle mapping alone does not demonstrate the
-approved sequence/hash chain, append-only enforcement, trusted actor context,
-or atomicity requirements. The approved `security_log_chain_entries` design
-must be located and reconciled before SQL is written. Do not substitute
-`audit_logs`, application logs, or an unverified new table for that source of
-truth.
+- `security_events` holds the event details. It does not maintain a competing
+  sequence counter or duplicate authoritative hash fields.
+- `security_log_chain_entries` is the sole source of truth for chain order,
+  sequence numbers, and cryptographic hashes. No parallel numbering or
+  replacement audit chain may be introduced.
+- Each chain entry links its source using `source_table` and
+  `source_record_id`. The approved entry model includes an entry UUID,
+  `chain_id`, `chain_sequence`, `record_type`, `record_hash`,
+  `previous_hash`, `entry_hash`, hash-algorithm and canonicalization
+  versions, and `created_at`.
+- Enforce unique `(chain_id, chain_sequence)` and unique source-record
+  linkage. Verify the source record hash before accepting the chain entry.
+- Use SHA-256 over the approved canonical serialization and persist the
+  algorithm/canonicalization versions. Do not allow callers to supply a
+  sequence number, previous hash, entry hash, or record hash.
+- Serialize appends with a transaction-level advisory lock per chain. Under
+  that lock, read the latest sequence/hash, append the next chain entry, and
+  update the corresponding `security_log_chains` head atomically.
+- The lifecycle mutation, event record, chain entry, and chain-head update
+  must commit or roll back together. A failure at any point leaves no partial
+  event, sequence advance, or lifecycle transition.
+- Trusted procedures alone may append. `app_runtime`,
+  `school_admin_executor`, school administrators, teachers, students, and
+  Telegram workers cannot directly alter chain entries or hashes.
+- Entries are append-only: ordinary principals cannot update or delete them.
+  Integrity gaps, hash mismatches, or attempted disabling/tampering must
+  trigger detection and alerting; do not silently rebuild or rewrite history.
+- Verification keys/checkpoints are protected independently. The wider
+  integrity design includes external signed checkpoints and daily verification.
 
-Required event fields include the tenant, trusted actor/system principal,
-action, target attempt and exam, server timestamp, correlation ID, prior and
-resulting status, reason/source for system operations, and grading-policy
-snapshot/result where applicable. The chain writer must derive sequence and
-hash values using the approved algorithm while holding the required
-serialization lock; callers must not supply sequence numbers or hashes.
+For an exam lifecycle operation, create the event detail in `security_events`
+and link it from `security_log_chain_entries` in the same transaction. The
+source linkage must be unique and the event record hash must be verified
+against the canonical event representation. Do not substitute the existing
+`audit_logs` mapping, application logs, or a new independent audit table for
+the approved chain.
+
+Each event must identify the trusted actor or system principal, school when
+applicable, action, affected attempt/exam resource, result, source/reason,
+server timestamp, and correlation ID. Lifecycle transitions must additionally
+record prior and resulting status and the relevant immutable grading-policy
+snapshot/result. Do not duplicate chain sequence/hash fields in
+`security_events`.
 
 ## 4. Shared invariants
 
 - Lock order must be documented and consistent across start, submit, disconnect,
-  expire, grade, answer-save, schedule mutation, and audit append.
+  expire, grade, answer-save, schedule mutation, event insertion, and chain
+  append. The per-chain advisory lock must be acquired in a consistent order
+  to avoid deadlocks.
 - Revalidate school status, membership, enrollment, assignment, and attempt
   state inside the protected transaction; stale API authorization is not
   sufficient.
 - All state transition timestamps and scoring values are server-derived.
 - Attempt identity, enrollment binding, duration/deadline snapshot, presented
   question versions, and presented option identities are immutable.
-- A failed authorization or invalid transition writes no lifecycle mutation
-  and no audit event.
-- Runtime clients have no direct write privilege over attempt lifecycle fields.
+- A failed authorization or invalid transition writes no lifecycle mutation,
+  no event, and no chain entry.
+- Runtime clients have no direct write privilege over attempt lifecycle fields
+  or security chain data.
 - Telegram workers have no exam attempt, answer, or grading authority.
 
 ## 5. Required implementation gates
 
-1. Locate the approved security log-chain schema, hash algorithm, sequence
-   serialization, actor-context source, and append-only enforcement.
+1. Reconcile the approved chain tables, constraints, canonicalization, SHA-256
+   implementation, chain-head update, and append procedure with the actual
+   repository schema and live Neon inventory using read-only inspection only.
 2. Reconcile the trusted database actor context with the live API/session model
    without weakening tenant isolation.
-3. Implement each narrow function on disposable PostgreSQL only.
+3. Implement each narrow function and the audit append path on disposable
+   PostgreSQL only.
 4. Remove or keep ungranted the generic transition function.
 5. Add positive and negative integration tests for every actor and transition,
-   including concurrent submit/expire/grade races and rollback when audit append
-   fails.
+   including concurrent append serialization, concurrent submit/expire/grade
+   races, duplicate source linkage, hash mismatch, and rollback when audit
+   append fails.
 6. Verify role ownership, EXECUTE grants, direct table privileges, and RLS
    behavior using the actual proposed runtime principals.
-7. Review complete SQL, rollback plan, and acceptance results before any
+7. Verify that tampering, gaps, or chain-writer failure alert and fail closed;
+   do not auto-rebuild chain history.
+8. Review complete SQL, rollback plan, and acceptance results before any
    separate request for shared Neon execution approval.
 
 ## 6. Explicitly unresolved product decisions
