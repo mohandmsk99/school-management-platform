@@ -93,7 +93,23 @@ The existing PostgreSQL fixtures test portions of the intended contract, but the
 - Prepare separate Development and Production plans, data preservation steps, and rollback limitations.
 - Obtain explicit execution approval before any shared Neon change. Production remains out of scope for direct experimentation.
 
-## 7. Safety status
+## 8. Review-branch implementation progress
+
+The first source-mapping slice has now been implemented on this review branch:
+
+- `student_enrollments` has a unique candidate key on `(school_id, academic_year_id, classroom_id, member_id, id)`.
+- `exam_questions` is now represented as a stable logical slot.
+- Added Drizzle mappings for `exam_question_versions` and `exam_question_version_options`.
+- Added `exam_attempt_questions` to bind an attempt to the exact question version presented.
+- `exam_attempts` now carries school/year/classroom/student/enrollment identity and includes all six approved statuses.
+- `student_answers` now references the exact presented attempt-question and an option from that same question version.
+- Added structural schema assertions for these composite relationships.
+
+This is an implementation slice, not a completed exam schema. The legacy `question_options` mapping remains temporarily present pending an explicit compatibility/removal decision. Exam settings (duration mode, finite/unlimited attempts, scoring policy), attempt state transition enforcement, question publication SQL/immutability, active-enrollment eligibility, and fixed classroom scheduling are not yet fully implemented in the Drizzle/SQL source.
+
+The PostgreSQL integration fixtures still represent test-only target behavior. The new Drizzle mapping has not yet been proven by a generated migration or a clean disposable-database application. Do not infer migration readiness from TypeScript or structural tests alone.
+
+## 9. Safety status
 
 - This update changes documentation on the review branch only.
 - No Drizzle schema source changed in this step.
@@ -101,4 +117,4 @@ The existing PostgreSQL fixtures test portions of the intended contract, but the
 - No Neon SQL, DDL, DML, grants, RLS, triggers, functions, roles, or data changed.
 - No merge or deployment performed.
 
-Next implementation unit: add the enrollment composite candidate key and versioned-question Drizzle mappings in dependency order, then validate the source mapping before building the two-session concurrency suite.
+Next implementation unit: validate this Drizzle mapping with the repository's full CI and a disposable PostgreSQL schema, then close the remaining settings, publication, and scheduling contracts before the two-session concurrency suite.
