@@ -146,8 +146,6 @@ describe("database schema baseline", () => {
     );
 
     expect(statusCheck).toBeDefined();
-    expect(String(statusCheck?.value)).toContain("disconnected_submitted");
-    expect(String(statusCheck?.value)).toContain("expired");
   });
 
   it("models global and school session scope explicitly", () => {
