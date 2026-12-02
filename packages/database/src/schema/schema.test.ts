@@ -4,7 +4,7 @@ import { getTableConfig } from "drizzle-orm/pg-core";
 import { schema } from "./index.js";
 
 describe("database schema baseline", () => {
-  it("maps all 27 reviewed existing Development tables", () => {
+  it("maps reviewed tables and versioned exam tables", () => {
     expect(
       Object.values(schema)
         .map((table) => getTableName(table))
@@ -14,8 +14,13 @@ describe("database schema baseline", () => {
       "attendance_records",
       "audit_logs",
       "classrooms",
+      "exam_attempt_question_options",
+      "exam_attempt_questions",
       "exam_attempts",
+      "exam_question_version_options",
+      "exam_question_versions",
       "exam_questions",
+      "exam_schedule_slots",
       "exam_settings",
       "exams",
       "file_attachments",
@@ -81,7 +86,7 @@ describe("database schema baseline", () => {
     expect(fk?.reference().foreignColumns).toHaveLength(3);
   });
 
-  it("keeps student enrollments scoped to their school and academic year", () => {
+  it("scopes enrollments to their school and academic year", () => {
     const enrollmentTable = getTableConfig(schema.studentEnrollments);
     const classroomForeignKey = enrollmentTable.foreignKeys.find(
       (foreignKey) => foreignKey.getName() === "fk_enrollments_classroom",
@@ -92,32 +97,150 @@ describe("database schema baseline", () => {
     expect(reference?.foreignColumns).toHaveLength(3);
   });
 
-  it("ties answer attempts to their exam and question through composite keys", () => {
-    const answerTable = getTableConfig(schema.studentAnswers);
-    const attemptExamForeignKey = answerTable.foreignKeys.find(
-      (foreignKey) =>
-        foreignKey.getName() === "fk_student_answers_attempt_exam",
+  it("binds attempts to the exact enrollment identity", () => {
+    const attemptTable = getTableConfig(schema.examAttempts);
+    const enrollmentForeignKey = attemptTable.foreignKeys.find(
+      (item) => item.getName() === "fk_exam_attempts_enrollment_identity",
     );
-    const questionForeignKey = answerTable.foreignKeys.find(
-      (foreignKey) =>
-        foreignKey.getName() === "fk_student_answers_exam_question",
-    );
+    const reference = enrollmentForeignKey?.reference();
 
-    expect(attemptExamForeignKey?.reference().columns).toHaveLength(3);
-    expect(attemptExamForeignKey?.reference().foreignColumns).toHaveLength(3);
-    expect(questionForeignKey?.reference().columns).toHaveLength(3);
-    expect(questionForeignKey?.reference().foreignColumns).toHaveLength(3);
+    expect(reference?.columns).toHaveLength(5);
+    expect(reference?.foreignColumns).toHaveLength(5);
+    expect(
+      getTableConfig(schema.studentEnrollments).indexes.some(
+        (item) =>
+          item.config.name === "uq_student_enrollments_exam_identity" &&
+          item.config.unique,
+      ),
+    ).toBe(true);
   });
 
-  it("keeps answer option references bound to the matching question", () => {
-    const answerTable = getTableConfig(schema.studentAnswers);
-    const optionForeignKey = answerTable.foreignKeys.find(
-      (foreignKey) =>
-        foreignKey.getName() === "fk_student_answers_question_option",
+  it("binds attempt questions to exact immutable question versions", () => {
+    const table = getTableConfig(schema.examAttemptQuestions);
+    const versionForeignKey = table.foreignKeys.find(
+      (item) => item.getName() === "fk_exam_attempt_questions_version",
+    );
+    const reference = versionForeignKey?.reference();
+
+    expect(reference?.columns).toHaveLength(4);
+    expect(reference?.foreignColumns).toHaveLength(4);
+  });
+
+  it("snapshots version options per attempt", () => {
+    const table = getTableConfig(schema.examAttemptQuestionOptions);
+    const questionForeignKey = table.foreignKeys.find(
+      (item) => item.getName() === "fk_exam_attempt_question_options_question",
+    );
+    const versionOptionForeignKey = table.foreignKeys.find(
+      (item) =>
+        item.getName() === "fk_exam_attempt_question_options_version_option",
     );
 
-    expect(optionForeignKey?.reference().columns).toHaveLength(3);
-    expect(optionForeignKey?.reference().foreignColumns).toHaveLength(3);
+    expect(questionForeignKey?.reference().columns).toHaveLength(6);
+    expect(questionForeignKey?.reference().foreignColumns).toHaveLength(6);
+    expect(versionOptionForeignKey?.reference().columns).toHaveLength(4);
+    expect(versionOptionForeignKey?.reference().foreignColumns).toHaveLength(4);
+  });
+
+  it("binds answers to options presented in the attempt", () => {
+    const table = getTableConfig(schema.studentAnswers);
+    const presentedOptionForeignKey = table.foreignKeys.find(
+      (item) => item.getName() === "fk_student_answers_presented_option",
+    );
+
+    expect(presentedOptionForeignKey?.reference().columns).toHaveLength(7);
+    expect(presentedOptionForeignKey?.reference().foreignColumns).toHaveLength(
+      7,
+    );
+  });
+
+  it("ties schedule slots to the assignment and classroom", () => {
+    const table = getTableConfig(schema.examScheduleSlots);
+    const examAssignmentForeignKey = table.foreignKeys.find(
+      (item) => item.getName() === "fk_exam_schedule_slots_exam_assignment",
+    );
+    const classroomAssignmentForeignKey = table.foreignKeys.find(
+      (item) =>
+        item.getName() === "fk_exam_schedule_slots_classroom_assignment",
+    );
+
+    expect(examAssignmentForeignKey?.reference().columns).toHaveLength(3);
+    expect(examAssignmentForeignKey?.reference().foreignColumns).toHaveLength(
+      3,
+    );
+    expect(classroomAssignmentForeignKey?.reference().columns).toHaveLength(4);
+    expect(
+      classroomAssignmentForeignKey?.reference().foreignColumns,
+    ).toHaveLength(4);
+    expect(table.checks.map((item) => item.name)).toContain(
+      "exam_schedule_slots_interval_valid",
+    );
+  });
+
+  it("models timed and untimed exams as mutually exclusive states", () => {
+    const table = getTableConfig(schema.exams);
+    const columns = new Map(
+      table.columns.map((column) => [column.name, column]),
+    );
+
+    expect(columns.get("duration_minutes")?.notNull).toBe(false);
+    expect(table.checks.map((item) => item.name)).toContain(
+      "exams_duration_valid",
+    );
+    expect(table.checks.map((item) => item.name)).toContain(
+      "exams_duration_mode_valid",
+    );
+  });
+
+  it("models attempt limits and approved scoring policies", () => {
+    const table = getTableConfig(schema.examSettings);
+    const columns = new Map(
+      table.columns.map((column) => [column.name, column]),
+    );
+
+    expect(columns.get("max_attempts")?.notNull).toBe(false);
+    expect(table.checks.map((item) => item.name)).toContain(
+      "exam_settings_attempt_limit_valid",
+    );
+    expect(table.checks.map((item) => item.name)).toContain(
+      "exam_settings_scoring_policy_valid",
+    );
+  });
+
+  it("snapshots total marks and keeps grading state consistent", () => {
+    const table = getTableConfig(schema.examAttempts);
+    const columns = new Map(
+      table.columns.map((column) => [column.name, column]),
+    );
+
+    expect(columns.get("total_marks_snapshot")?.notNull).toBe(true);
+    expect(table.checks.map((item) => item.name)).toContain(
+      "exam_attempts_total_marks_snapshot_valid",
+    );
+    expect(table.checks.map((item) => item.name)).toContain(
+      "exam_attempts_graded_marks_consistent",
+    );
+  });
+
+  it("snapshots timed duration and deadline on each attempt", () => {
+    const table = getTableConfig(schema.examAttempts);
+    const columns = new Map(
+      table.columns.map((column) => [column.name, column]),
+    );
+    expect(columns.get("duration_minutes_snapshot")).toBeDefined();
+    expect(columns.get("expires_at")).toBeDefined();
+    expect(table.checks.map((item) => item.name)).toContain(
+      "exam_attempts_duration_snapshot_valid",
+    );
+  });
+
+  it("allows only the approved exam attempt states", () => {
+    const table = getTableConfig(schema.examAttempts);
+    const statusCheck = table.checks.find(
+      (item) => item.name === "exam_attempts_status_valid",
+    );
+
+    expect(statusCheck).toBeDefined();
   });
 
   it("models global and school session scope explicitly", () => {
@@ -135,7 +258,7 @@ describe("database schema baseline", () => {
     );
   });
 
-  it("preserves school membership integrity without cascading session history", () => {
+  it("preserves session history when membership is deleted", () => {
     const table = getTableConfig(schema.userSessions);
     const membershipForeignKey = table.foreignKeys.find(
       (item) => item.getName() === "fk_user_sessions_school_member",

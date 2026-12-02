@@ -15,8 +15,13 @@ export { teacherProfiles } from "./teacher-profiles.js";
 export { teacherAssignments } from "./teacher-assignments.js";
 export { parentStudentLinks } from "./parent-student-links.js";
 export { examAttempts } from "./exam-attempts.js";
+export { examAttemptQuestions } from "./exam-attempt-questions.js";
+export { examAttemptQuestionOptions } from "./exam-attempt-question-options.js";
 export { examQuestions } from "./exam-questions.js";
+export { examQuestionVersions } from "./exam-question-versions.js";
+export { examQuestionVersionOptions } from "./exam-question-version-options.js";
 export { examSettings } from "./exam-settings.js";
+export { examScheduleSlots } from "./exam-schedule-slots.js";
 export { exams } from "./exams.js";
 export { fileAttachments } from "./file-attachments.js";
 export { notifications } from "./notifications.js";
@@ -43,8 +48,13 @@ import { teacherProfiles } from "./teacher-profiles.js";
 import { teacherAssignments } from "./teacher-assignments.js";
 import { parentStudentLinks } from "./parent-student-links.js";
 import { examAttempts } from "./exam-attempts.js";
+import { examAttemptQuestions } from "./exam-attempt-questions.js";
+import { examAttemptQuestionOptions } from "./exam-attempt-question-options.js";
 import { examQuestions } from "./exam-questions.js";
+import { examQuestionVersions } from "./exam-question-versions.js";
+import { examQuestionVersionOptions } from "./exam-question-version-options.js";
 import { examSettings } from "./exam-settings.js";
+import { examScheduleSlots } from "./exam-schedule-slots.js";
 import { exams } from "./exams.js";
 import { fileAttachments } from "./file-attachments.js";
 import { notifications } from "./notifications.js";
@@ -72,8 +82,13 @@ export const schema = {
   teacherAssignments,
   parentStudentLinks,
   examAttempts,
+  examAttemptQuestions,
+  examAttemptQuestionOptions,
   examQuestions,
+  examQuestionVersions,
+  examQuestionVersionOptions,
   examSettings,
+  examScheduleSlots,
   exams,
   fileAttachments,
   notifications,
