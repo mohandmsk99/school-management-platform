@@ -38,6 +38,7 @@ describe.skipIf(!databaseUrl)(
           academic_year_id uuid NOT NULL,
           classroom_id uuid NOT NULL,
           teacher_assignment_id uuid NOT NULL,
+          UNIQUE (school_id, id),
           UNIQUE (school_id, id, academic_year_id, classroom_id),
           FOREIGN KEY (
             school_id, academic_year_id, classroom_id, teacher_assignment_id
@@ -96,6 +97,7 @@ describe.skipIf(!databaseUrl)(
           question_id uuid NOT NULL,
           published boolean NOT NULL DEFAULT false,
           prompt text NOT NULL,
+          UNIQUE (school_id, id),
           UNIQUE (school_id, question_id, id),
           UNIQUE (school_id, exam_id, question_id, id),
           FOREIGN KEY (school_id, exam_id, question_id)
@@ -148,7 +150,10 @@ describe.skipIf(!databaseUrl)(
           IF OLD.published THEN
             RAISE EXCEPTION 'published question versions are immutable';
           END IF;
-          RETURN CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+          IF TG_OP = 'DELETE' THEN
+            RETURN OLD;
+          END IF;
+          RETURN NEW;
         END;
         $$;
 
