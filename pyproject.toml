@@ -14,7 +14,6 @@ dev = [
   "httpx>=0.28,<1",
   "mypy>=1.15,<2",
   "pytest>=8.3,<9",
-  "pytest-asyncio>=0.26,<1",
   "ruff>=0.11,<1",
 ]
 
@@ -24,7 +23,6 @@ package = false
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["apps/api", "apps/telegram_bot"]
-asyncio_mode = "auto"
 addopts = "-ra"
 
 [tool.ruff]
@@ -33,6 +31,9 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "telegram_service"]
 
 [tool.mypy]
 python_version = "3.14"
