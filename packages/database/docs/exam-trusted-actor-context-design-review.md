@@ -99,6 +99,7 @@ Neither pattern is approved or implemented. Do not combine them casually or fall
 ## 7. Next repository work
 
 Before implementation, inspect and record:
+
 - Actual token issuance and verification code (currently absent from the reviewed API scaffold).
 - Exact token-hash algorithm and key custody (not established by the schema mapping).
 - Chosen Drizzle/postgres transaction API and physical-connection pinning guarantees.
