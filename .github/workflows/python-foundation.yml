@@ -36,6 +36,7 @@ jobs:
       - name: Resolve and install dependencies
         run: |
           uv lock
+          uv lock --check
           uv sync --all-groups
 
       - name: Run tests
@@ -47,9 +48,40 @@ jobs:
       - name: Run mypy
         run: uv run mypy apps/api/app apps/telegram_bot/telegram_service
 
-      - name: Preserve generated dependency lock for review
+      - name: Preserve generated dependency lock
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: python-foundation-uv-lock
           path: uv.lock
           if-no-files-found: error
+
+  persist-lock:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/foundation/python-fastapi-aiogram'
+    needs: quality
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out Python foundation branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: foundation/python-fastapi-aiogram
+
+      - name: Download generated lockfile
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: python-foundation-uv-lock
+          path: lock-artifact
+
+      - name: Commit dependency lockfile
+        run: |
+          cp lock-artifact/uv.lock uv.lock
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- uv.lock; then
+            echo "uv.lock is already current"
+            exit 0
+          fi
+          git add uv.lock
+          git commit -m "build: lock Python foundation dependencies"
+          git push origin HEAD:foundation/python-fastapi-aiogram
