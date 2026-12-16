@@ -21,6 +21,7 @@ def test_database_url_requires_async_postgresql_driver() -> None:
 
 def test_session_dependency_fails_closed_when_database_is_not_configured() -> None:
     async def run() -> None:
+        app = type("App", (), {"state": type("State", (), {})()})()
         scope = {
             "type": "http",
             "asgi": {"version": "3.0"},
@@ -34,10 +35,9 @@ def test_session_dependency_fails_closed_when_database_is_not_configured() -> No
             "server": ("testserver", 80),
             "client": ("testclient", 123),
             "root_path": "",
-            "app": None,
+            "app": app,
         }
         request = Request(scope)
-        request.app = type("App", (), {"state": type("State", (), {})()})()
         dependency = get_session(request)
         with pytest.raises(HTTPException) as error:
             await anext(dependency)
