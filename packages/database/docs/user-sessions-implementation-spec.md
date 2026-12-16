@@ -4,25 +4,18 @@
 **Target branch:** `feature/phase-54-48-database-foundation`  
 **Scope:** Drizzle schema design and acceptance-test specification only.
 
-## 1. Current baseline
+## 1. Current repository mapping
 
 The current Drizzle mapping in `src/schema/user-sessions.ts` contains:
 
-- `id`, `user_id`, `school_id`
-- `session_type`, `session_data`, `status`
-- `expires_at`, `last_activity_at`
-- `created_at`, `updated_at`
+- `id`, `user_id`, nullable `school_id`, and explicit `session_scope`
+- `token_hash` (unique), `session_type`, and `session_data`
+- `status`, `expires_at`, and `revoked_at`
+- `last_activity_at`, `created_at`, and `updated_at`
 
-Current limitations:
+The mapping includes a scope/school CHECK, user and school foreign keys, a composite `(school_id, user_id)` membership foreign key with `ON DELETE RESTRICT`, a status CHECK including `revoked`, and a status/revocation-timestamp consistency CHECK. It also defines indexes for user activity, school/status, and active-session expiry.
 
-- `school_id` is NOT NULL.
-- There is no `session_scope`.
-- There is no `token_hash`.
-- There is no `revoked_at`.
-- Current allowed statuses are `active`, `completed`, `expired`, and `cancelled`.
-- Development and Production schemas are not yet reconciled.
-
-No migration may be generated or applied until schema convergence is approved.
+This is the current code mapping, not evidence that Development and Production have converged or that these columns and constraints exist on either live Neon branch. The runtime does not yet implement token issuance, hashing, verification, rotation, revocation workflows, or trusted actor propagation. No migration may be generated or applied until schema convergence and execution approval.
 
 ## 2. Target design
 

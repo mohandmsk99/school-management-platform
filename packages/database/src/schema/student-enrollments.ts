@@ -67,6 +67,13 @@ export const studentEnrollments = pgTable(
       table.academicYearId,
       table.id,
     ),
+    uniqueIndex("uq_student_enrollments_exam_identity").on(
+      table.schoolId,
+      table.academicYearId,
+      table.classroomId,
+      table.memberId,
+      table.id,
+    ),
     index("idx_enrollments_classroom").on(
       table.schoolId,
       table.classroomId,

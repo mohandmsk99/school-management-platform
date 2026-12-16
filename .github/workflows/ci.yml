@@ -7,9 +7,11 @@ on:
       - "feature/**"
       - "fix/**"
       - "release/**"
+      - "review/**"
   pull_request:
     branches:
       - main
+      - "feature/**"
 
 permissions:
   contents: read
@@ -55,3 +57,44 @@ jobs:
 
       - name: Check formatting
         run: pnpm format:check
+
+  database-integration:
+    name: PostgreSQL integration smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: school_platform_test
+          POSTGRES_USER: test_runner
+          POSTGRES_PASSWORD: test_only_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U test_runner -d school_platform_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://test_runner:test_only_password@localhost:5432/school_platform_test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.8.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22.16.0
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run isolated PostgreSQL integration smoke tests
+        run: pnpm --filter @school/database test:integration
