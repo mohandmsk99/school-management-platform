@@ -51,6 +51,7 @@ The API validates the bearer session, then signs a canonical assertion containin
 A narrowly privileged database verifier validates the signature using a key unavailable to `app_runtime`, checks expiry and replay/transaction binding, then establishes transaction-local context. Protected functions still re-check session, user, school, membership, role, and resource-specific authority.
 
 Before accepting this pattern, decide:
+
 - HMAC vs asymmetric signatures and exact algorithm/canonical encoding.
 - Key custody and rotation.
 - Binding to one transaction and prevention of cross-transaction replay.
