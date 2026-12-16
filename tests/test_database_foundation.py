@@ -15,7 +15,7 @@ def test_database_url_is_optional_until_database_work_is_requested() -> None:
 
 
 def test_database_url_requires_async_postgresql_driver() -> None:
-    with pytest.raises(ValueError, match="postgresql+asyncpg"):
+    with pytest.raises(ValueError, match=r"postgresql\+asyncpg"):
         create_database_engine("postgresql://localhost/example")
 
 
