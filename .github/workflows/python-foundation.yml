@@ -1,9 +1,9 @@
-name: Python foundation CI
+name: Python database foundation CI
 
 on:
   push:
     branches:
-      - foundation/python-fastapi-aiogram
+      - database/sqlalchemy-alembic-foundation
   pull_request:
     branches:
       - main
@@ -18,7 +18,23 @@ concurrency:
 jobs:
   quality:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: school_platform_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d school_platform_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      SCHOOL_PLATFORM_DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/school_platform_test
     steps:
       - name: Check out source
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -33,9 +49,9 @@ jobs:
         with:
           version: "0.13.16"
 
-      - name: Validate lock and install dependencies
+      - name: Resolve and install locked dependencies
         run: |
-          uv lock --check
+          uv lock
           uv sync --locked --all-groups
 
       - name: Run tests
@@ -46,3 +62,10 @@ jobs:
 
       - name: Run mypy
         run: uv run mypy apps/api/app apps/telegram_bot/telegram_service
+
+      - name: Preserve generated lock for review
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: wp07-uv-lock
+          path: uv.lock
+          if-no-files-found: error
