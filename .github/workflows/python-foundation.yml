@@ -30,6 +30,8 @@ jobs:
 
       - name: Set up uv
         uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e
+        with:
+          version: "0.13.16"
 
       - name: Resolve and install dependencies
         run: |
@@ -43,4 +45,4 @@ jobs:
         run: uv run ruff check .
 
       - name: Run mypy
-        run: uv run mypy apps/api/app apps/telegram_bot/app
+        run: uv run mypy apps/api/app apps/telegram_bot/telegram_service
