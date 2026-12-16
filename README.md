@@ -6,13 +6,13 @@ This branch starts the approved FastAPI + Aiogram foundation. It is intentionall
 
 - FastAPI application with process liveness and deliberately-not-ready readiness endpoints.
 - Aiogram bot factory that requires an explicit non-empty token; it does not start polling or register a webhook.
-- Python 3.14 and uv dependency management.
+- Python 3.14 and uv dependency management, with a committed `uv.lock` for repeatable installs.
 - pytest, Ruff, and mypy checks in GitHub Actions.
 
 ## Development
 
 ```bash
-uv sync --all-groups
+uv sync --locked --all-groups
 uv run pytest -q
 uv run ruff check .
 uv run mypy apps/api/app apps/telegram_bot/telegram_service

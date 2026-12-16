@@ -33,11 +33,10 @@ jobs:
         with:
           version: "0.13.16"
 
-      - name: Resolve and install dependencies
+      - name: Validate lock and install dependencies
         run: |
-          uv lock
           uv lock --check
-          uv sync --all-groups
+          uv sync --locked --all-groups
 
       - name: Run tests
         run: uv run pytest -q
@@ -48,7 +47,7 @@ jobs:
       - name: Run mypy
         run: uv run mypy apps/api/app apps/telegram_bot/telegram_service
 
-      - name: Preserve generated dependency lock
+      - name: Preserve dependency lock for audit
         uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4
         with:
           name: python-foundation-uv-lock
