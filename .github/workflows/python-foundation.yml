@@ -9,7 +9,7 @@ on:
       - main
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -49,21 +49,10 @@ jobs:
         with:
           version: "0.13.16"
 
-      - name: Resolve and install locked dependencies
+      - name: Validate lock and install dependencies
         run: |
-          uv lock
+          uv lock --check
           uv sync --locked --all-groups
-
-      - name: Commit generated dependency lock
-        if: github.event_name == 'push' && github.ref == 'refs/heads/database/sqlalchemy-alembic-foundation'
-        run: |
-          if ! git diff --quiet -- uv.lock; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add uv.lock
-            git commit -m "build: update locked database dependencies"
-            git push
-          fi
 
       - name: Run tests
         run: uv run pytest -q
@@ -76,10 +65,3 @@ jobs:
 
       - name: Run mypy
         run: uv run mypy apps/api/app apps/telegram_bot/telegram_service
-
-      - name: Preserve generated lock for review
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: wp07-uv-lock
-          path: uv.lock
-          if-no-files-found: error
