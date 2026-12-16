@@ -9,7 +9,7 @@ from app.db.session import create_database_engine, get_session
 
 
 def test_database_url_is_optional_until_database_work_is_requested() -> None:
-    settings = Settings(_env_file=None)
+    settings = Settings(_env_file=None, database_url=None)
     with pytest.raises(RuntimeError, match="not configured"):
         settings.require_database_url()
 
