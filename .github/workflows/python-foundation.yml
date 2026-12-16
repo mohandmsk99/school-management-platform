@@ -1,9 +1,9 @@
-name: Python foundation CI
+name: Python database foundation CI
 
 on:
   push:
     branches:
-      - foundation/python-fastapi-aiogram
+      - database/sqlalchemy-alembic-foundation
   pull_request:
     branches:
       - main
@@ -18,7 +18,23 @@ concurrency:
 jobs:
   quality:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: school_platform_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d school_platform_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      SCHOOL_PLATFORM_DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/school_platform_test
     steps:
       - name: Check out source
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -40,6 +56,9 @@ jobs:
 
       - name: Run tests
         run: uv run pytest -q
+
+      - name: Validate Alembic offline configuration
+        run: uv run alembic upgrade --sql head
 
       - name: Run Ruff
         run: uv run ruff check .
