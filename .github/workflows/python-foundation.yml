@@ -57,6 +57,9 @@ jobs:
       - name: Run tests
         run: uv run pytest -q
 
+      - name: Validate Alembic offline configuration
+        run: uv run alembic upgrade --sql head
+
       - name: Run Ruff
         run: uv run ruff check .
 
