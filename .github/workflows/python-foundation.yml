@@ -46,3 +46,10 @@ jobs:
 
       - name: Run mypy
         run: uv run mypy apps/api/app apps/telegram_bot/telegram_service
+
+      - name: Preserve generated dependency lock for review
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: python-foundation-uv-lock
+          path: uv.lock
+          if-no-files-found: error
